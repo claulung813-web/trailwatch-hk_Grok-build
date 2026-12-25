@@ -1,0 +1,94 @@
+/* TrailWatch HK — shared tokens (web, app, CMS) */
+:root {
+  --green-900: #1b4332;
+  --green-800: #1f6a4a;
+  --green-700: #2f7d6d;
+  --green-600: #33897a;
+  --green-500: #3da855;
+  --green-100: #e7f3ee;
+  --green-50: #f3f8f5;
+  --mint: #f4f1e8;
+  --tw-teal: #2f7d6d;
+  --tw-mint: #eef6f3;
+  --sky: #4a90c8;
+  --gold: #f0b429;
+  --coral: #e87a6b;
+  --amber: #f5a623;
+  --red: #d64545;
+  --text: #1d1d1b;
+  --text-muted: #6b6a64;
+  --text-light: #9a9890;
+  --border: #e4e0d6;
+  --white: #ffffff;
+  --shadow: 0 8px 24px rgba(29, 29, 27, 0.06);
+  --shadow-lg: 0 16px 40px rgba(29, 29, 27, 0.1);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --nav-h: 84px;
+  --font: "Manrope", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --chip-pad-y: 0.45rem;
+  --chip-pad-x: 0.9rem;
+  --v3-bg: #f4f1e8;
+  --v3-ink: #1d1d1b;
+  --v3-muted: #6b6a64;
+  --v3-teal: #2f7d6d;
+  --v3-green: #1f6a4a;
+  --v3-gold: #f0b429;
+  --v3-footer: #3c3c3c;
+  --v3-card: #ffffff;
+  --v3-line: #e4e0d6;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: var(--chip-pad-y) var(--chip-pad-x);
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--tw-teal);
+  color: var(--green-900);
+  background: var(--green-50);
+}
+.chip.active {
+  border-color: var(--v3-green);
+  color: #fff;
+  background: var(--v3-green);
+}
+
+.tw-site-fallback {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  max-width: min(420px, calc(100% - 2rem));
+  background: var(--green-900);
+  color: #fff;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  box-shadow: var(--shadow-lg);
+}
+.tw-site-fallback[hidden] { display: none; }

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CMS — Recommended Trails</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/cms.css" />
+</head>
+<body class="cms-body">
+  <div id="cmsShell">
+    <h1>Editor's Choice routes</h1>
+    <p class="sub">Fine-tune recommended routes, categories, and publish flags. To plan + field-track + clean + photo stops in one flow, use <a href="official-routes.html">Official route studio</a>. Homepage featured list: <a href="homepage.html">Homepage</a>.</p>
+
+    <div class="cms-card" style="margin-bottom:1rem">
+      <div class="cms-toolbar">
+        <h3 style="margin:0;flex:1">Route categories</h3>
+        <input id="ecName" placeholder="Category name" style="max-width:160px" />
+        <input id="ecNameZh" placeholder="繁" style="max-width:120px" />
+        <input id="ecPhoto" placeholder="Photo URL" style="max-width:180px" />
+        <button type="button" class="cms-btn cms-btn-primary cms-btn-sm" id="btnEcAdd">Add category</button>
+      </div>
+      <div id="ecList"></div>
+    </div>
+    <p class="sub">Pick a route on the map, assign categories, and publish to Explore (monthly &amp; filter chips).</p>
+
+    <div class="cms-row">
+      <div class="cms-card">
+        <h3 style="margin-top:0" id="formTitle">Add recommendation</h3>
+        <form class="cms-form" id="trailForm">
+          <input type="hidden" id="editId" />
+          <label>Title (EN)</label>
+          <input id="title" required />
+          <label>Title (繁)</label>
+          <input id="titleZh" />
+          <label>Description (EN)</label>
+          <textarea id="desc"></textarea>
+          <label>Description (繁)</label>
+          <textarea id="descZh" rows="4"></textarea>
+          <label>Itinerary (EN)</label>
+          <input id="itinerary" placeholder="Start › via › end" />
+          <label>Itinerary (繁)</label>
+          <input id="itineraryZh" />
+          <label>Author</label>
+          <input id="author" value="TrailWatch" />
+          <label>Published date</label>
+          <input id="pubDate" placeholder="02/06/2026" />
+          <label>Or link existing trail library</label>
+          <select id="trailLib">
+            <option value="">— Custom / map only —</option>
+          </select>
+          <label>Categories</label>
+          <div class="cms-checks" id="catChecks"></div>
+          <label>District</label>
+          <select id="district"></select>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem">
+            <div><label>Distance km</label><input id="distance" placeholder="3.21" /></div>
+            <div><label>Duration clock</label><input id="duration" placeholder="1:14:02" /></div>
+            <div><label>Elev. change m</label><input id="elevChange" placeholder="134" /></div>
+          </div>
+          <label>Difficulty 1–5</label>
+          <input id="difficulty" type="number" min="1" max="5" value="2" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+            <div><label>Elev max m</label><input id="elevMax" /></div>
+            <div><label>Elev min m</label><input id="elevMin" /></div>
+          </div>
+          <label>Photo URLs (one per line)</label>
+          <textarea id="photos" rows="3"></textarea>
+          <label>Cover image URL</label>
+          <input id="image" placeholder="https://…" />
+          <label>Month tag (YYYY-MM)</label>
+          <input id="month" placeholder="2026-07" />
+          <div class="cms-checks" style="margin-top:0.75rem">
+            <label><input type="checkbox" id="published" checked /> Published on frontend</label>
+            <label><input type="checkbox" id="featured" /> Featured recommendation</label>
+            <label><input type="checkbox" id="official" checked /> Official TrailWatch route (shows Official on website)</label>
+          </div>
+          <p style="font-size:0.8rem;color:#6b7280;margin:0.75rem 0 0.35rem">
+            <strong>Map:</strong> click to add points along the trail. Clear to reset.
+          </p>
+          <div class="cms-toolbar">
+            <button type="button" class="cms-btn cms-btn-secondary cms-btn-sm" id="clearPath">Clear path</button>
+            <button type="button" class="cms-btn cms-btn-secondary cms-btn-sm" id="undoPoint">Undo point</button>
+            <span id="pathCount" style="font-size:0.8rem;color:#6b7280">0 points</span>
+          </div>
+          <div id="trailMap" class="cms-map cms-map--edit"></div>
+          <div class="cms-toolbar" style="margin-top:0.75rem">
+            <button type="submit" class="cms-btn cms-btn-primary">Save recommendation</button>
+            <button type="button" class="cms-btn cms-btn-secondary" id="resetForm">New</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="cms-card">
+        <h3 style="margin-top:0">Published &amp; drafts</h3>
+        <table class="cms-table">
+          <thead>
+            <tr><th>Trail</th><th>Categories</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/cms-store.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="js/cms-ui.js"></script>
+  <script>
+    cmsInitShell("trails");
+
+    function renderEc() {
+      const cats = CMS.getStore().editorsChoiceCategories || [];
+      document.getElementById("ecList").innerHTML = cats
+        .slice()
+        .sort((a, b) => (a.order || 0) - (b.order || 0))
+        .map(
+          (c) => `
+        <div style="display:flex;gap:0.5rem;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--cms-border)">
+          <div style="flex:1">
+            <strong>${cmsEsc(c.name)}</strong>
+            ${c.nameZh ? `<span class="cms-muted"> · ${cmsEsc(c.nameZh)}</span>` : ""}
+            <br/><span class="cms-muted">${(c.routeIds || []).length} routes · order ${c.order ?? 0}</span>
+          </div>
+          <button type="button" class="cms-btn cms-btn-secondary cms-btn-sm" data-ecup="${cmsEsc(c.id)}">↑</button>
+          <button type="button" class="cms-btn cms-btn-secondary cms-btn-sm" data-ecdn="${cmsEsc(c.id)}">↓</button>
+          <button type="button" class="cms-btn cms-btn-secondary cms-btn-sm" data-eced="${cmsEsc(c.id)}">Edit</button>
+          <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-ecrm="${cmsEsc(c.id)}">Remove</button>
+        </div>`
+        )
+        .join("") || '<p class="cms-muted">No categories yet.</p>';
+      document.querySelectorAll("[data-ecup]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const s = CMS.getStore();
+          s.editorsChoiceCategories = cmsMoveItem(s.editorsChoiceCategories || [], b.dataset.ecup, -1).map((x, i) =>
+            Object.assign({}, x, { order: i })
+          );
+          CMS.setStore(s);
+          renderEc();
+        })
+      );
+      document.querySelectorAll("[data-ecdn]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const s = CMS.getStore();
+          s.editorsChoiceCategories = cmsMoveItem(s.editorsChoiceCategories || [], b.dataset.ecdn, 1).map((x, i) =>
+            Object.assign({}, x, { order: i })
+          );
+          CMS.setStore(s);
+          renderEc();
+        })
+      );
+      document.querySelectorAll("[data-ecrm]").forEach((b) =>
+        b.addEventListener("click", () => {
+          if (!confirm("Remove category?")) return;
+          const s = CMS.getStore();
+          s.editorsChoiceCategories = (s.editorsChoiceCategories || []).filter((x) => x.id !== b.dataset.ecrm);
+          CMS.setStore(s);
+          renderEc();
+        })
+      );
+      document.querySelectorAll("[data-eced]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const c = (CMS.getStore().editorsChoiceCategories || []).find((x) => x.id === b.dataset.eced);
+          if (!c) return;
+          cmsOpenDrawer("Edit category", [
+            { id: "name", label: "Name (EN)", value: c.name },
+            { id: "nameZh", label: "Name (繁)", value: c.nameZh || "" },
+            { id: "photo", label: "Photo URL", value: c.photo || "" },
+            { id: "routes", label: "Route IDs (comma-separated)", type: "textarea", rows: 4, value: (c.routeIds || []).join(", ") },
+          ], (v) => {
+          const s = CMS.getStore();
+          s.editorsChoiceCategories = (s.editorsChoiceCategories || []).map((x) =>
+            x.id === c.id
+              ? Object.assign({}, x, {
+                  name: (v.name || "").trim() || c.name,
+                  nameZh: v.nameZh,
+                  photo: v.photo,
+                  routeIds: v.routes
+                    ? v.routes
+                        .split(",")
+                        .map((t) => t.trim())
+                        .filter(Boolean)
+                    : c.routeIds || [],
+                })
+              : x
+          );
+          CMS.setStore(s);
+          renderEc();
+          });
+        })
+      );
+    }
+    document.getElementById("btnEcAdd").addEventListener("click", () => {
+      const name = document.getElementById("ecName").value.trim();
+      if (!name) return cmsToast("Enter a category name");
+      const s = CMS.getStore();
+      const list = (s.editorsChoiceCategories || []).slice();
+      list.push({
+        id: uid("ec"),
+        name,
+        nameZh: document.getElementById("ecNameZh").value.trim(),
+        photo: document.getElementById("ecPhoto").value.trim(),
+        order: list.length,
+        routeIds: [],
+      });
+      s.editorsChoiceCategories = list;
+      CMS.setStore(s);
+      document.getElementById("ecName").value = "";
+      document.getElementById("ecNameZh").value = "";
+      document.getElementById("ecPhoto").value = "";
+      renderEc();
+    });
+    renderEc();
+
+    const cats = [
+      { id: "accessible", en: "Accessible Trail", zh: "無障礙徑" },
+      { id: "long", en: "Long Trail", zh: "長途徑" },
+      { id: "backyard", en: "Backyard", zh: "後花園" },
+      { id: "coastal", en: "Coastal Trail Challenge", zh: "海岸徑挑戰" },
+      { id: "heritage", en: "Heritage", zh: "文物徑" },
+    ];
+    document.getElementById("catChecks").innerHTML = cats
+      .map((c) => `<label><input type="checkbox" name="cat" value="${c.id}" /> ${c.en}</label>`)
+      .join("");
+
+    document.getElementById("district").innerHTML = TW.districts
+      .map((d) => `<option value="${d.id}">${d.name}</option>`)
+      .join("");
+
+    document.getElementById("trailLib").innerHTML += TW.trails
+      .map((t) => `<option value="${t.id}">${t.title}</option>`)
+      .join("");
+
+    let path = [];
+    let line, markers = [];
+    const map = L.map("trailMap").setView([22.32, 114.17], 11);
+    TW.addMapTiles(map);
+
+    function redrawPath() {
+      if (line) map.removeLayer(line);
+      markers.forEach((m) => map.removeLayer(m));
+      markers = [];
+      if (path.length) {
+        line = L.polyline(path, { color: "#2563eb", weight: 5 }).addTo(map);
+        path.forEach((p, i) => {
+          markers.push(
+            L.circleMarker(p, {
+              radius: 6,
+              color: "#fff",
+              weight: 2,
+              fillColor: i === 0 ? "#2d8a45" : i === path.length - 1 ? "#d64545" : "#4a90c8",
+              fillOpacity: 1,
+            }).addTo(map)
+          );
+        });
+        if (path.length > 1) map.fitBounds(line.getBounds().pad(0.2));
+      }
+      document.getElementById("pathCount").textContent = path.length + " points";
+    }
+
+    map.on("click", (e) => {
+      path.push([e.latlng.lat, e.latlng.lng]);
+      redrawPath();
+    });
+    document.getElementById("clearPath").addEventListener("click", () => {
+      path = [];
+      redrawPath();
+    });
+    document.getElementById("undoPoint").addEventListener("click", () => {
+      path.pop();
+      redrawPath();
+    });
+
+    document.getElementById("trailLib").addEventListener("change", () => {
+      const id = document.getElementById("trailLib").value;
+      const t = TW.trails.find((x) => x.id === id);
+      if (!t) return;
+      document.getElementById("title").value = t.title;
+      document.getElementById("titleZh").value = t.titleZh || "";
+      document.getElementById("desc").value = t.desc || "";
+      document.getElementById("descZh").value = t.descZh || "";
+      document.getElementById("district").value = t.district;
+      document.getElementById("distance").value = t.distance || "";
+      document.getElementById("duration").value = t.duration || "";
+      document.getElementById("difficulty").value = t.difficulty || 2;
+      document.getElementById("image").value = t.image || "";
+      document.getElementById("month").value = t.monthly || "";
+      document.querySelectorAll('input[name="cat"]').forEach((cb) => {
+        cb.checked = (t.tags || []).indexOf(cb.value) >= 0;
+      });
+      // seed a sample path near district if empty
+      if (!path.length) {
+        const seed = CMS.trailToRecommended(t, 0);
+        path = seed.path.slice();
+        redrawPath();
+      }
+    });
+
+    function selectedCats() {
+      return Array.from(document.querySelectorAll('input[name="cat"]:checked')).map((c) => c.value);
+    }
+
+    function resetForm() {
+      document.getElementById("trailForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("published").checked = true;
+      document.getElementById("official").checked = true;
+      document.getElementById("formTitle").textContent = "Add recommendation";
+      path = [];
+      redrawPath();
+    }
+    document.getElementById("resetForm").addEventListener("click", resetForm);
+
+    document.getElementById("trailForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (path.length < 2) {
+        cmsToast("Add at least 2 map points for the trail");
+        return;
+      }
+      const store = CMS.getStore();
+      const id = document.getElementById("editId").value || uid("rec");
+      const entry = {
+        id,
+        trailId: document.getElementById("trailLib").value || null,
+        title: document.getElementById("title").value.trim(),
+        titleZh: document.getElementById("titleZh").value.trim(),
+        desc: document.getElementById("desc").value.trim(),
+        descZh: document.getElementById("descZh").value.trim(),
+        categories: selectedCats(),
+        district: document.getElementById("district").value,
+        difficulty: +document.getElementById("difficulty").value || 2,
+        distance: document.getElementById("distance").value.trim(),
+        distanceKm: parseFloat(document.getElementById("distance").value) || null,
+        duration: document.getElementById("duration").value.trim(),
+        durationClock: document.getElementById("duration").value.trim(),
+        elevation: (document.getElementById("elevChange").value.trim() || "") + (document.getElementById("elevChange").value ? " m" : ""),
+        elevChange: parseFloat(document.getElementById("elevChange").value) || 0,
+        elevMax: parseFloat(document.getElementById("elevMax").value) || 0,
+        elevMin: parseFloat(document.getElementById("elevMin").value) || 0,
+        itinerary: document.getElementById("itinerary").value.trim(),
+        itineraryZh: document.getElementById("itineraryZh").value.trim(),
+        author: document.getElementById("author").value.trim() || "TrailWatch",
+        date: document.getElementById("pubDate").value.trim(),
+        photos: document.getElementById("photos").value.split("\n").map((s) => s.trim()).filter(Boolean),
+        editorChoice: true,
+        image: document.getElementById("image").value.trim() || "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=80",
+        published: document.getElementById("published").checked,
+        featured: document.getElementById("featured").checked,
+        official: document.getElementById("official").checked,
+        month: document.getElementById("month").value.trim(),
+        path: path.slice(),
+        createdAt: new Date().toISOString(),
+      };
+      const idx = store.recommended.findIndex((r) => r.id === id);
+      if (idx >= 0) store.recommended[idx] = Object.assign({}, store.recommended[idx], entry);
+      else store.recommended.unshift(entry);
+      CMS.setStore(store);
+      cmsToast("Saved — visible on Explore when published");
+      renderList();
+      resetForm();
+    });
+
+    function loadEdit(id) {
+      const r = CMS.getStore().recommended.find((x) => x.id === id);
+      if (!r) return;
+      document.getElementById("formTitle").textContent = "Edit recommendation";
+      document.getElementById("editId").value = r.id;
+      document.getElementById("title").value = r.title || "";
+      document.getElementById("titleZh").value = r.titleZh || "";
+      document.getElementById("desc").value = r.desc || "";
+      document.getElementById("descZh").value = r.descZh || "";
+      document.getElementById("trailLib").value = r.trailId || "";
+      document.getElementById("district").value = r.district || "sai-kung";
+      document.getElementById("distance").value = r.distanceKm != null ? r.distanceKm : r.distance || "";
+      document.getElementById("duration").value = r.durationClock || r.duration || "";
+      document.getElementById("elevChange").value = r.elevChange != null ? r.elevChange : "";
+      document.getElementById("elevMax").value = r.elevMax != null ? r.elevMax : "";
+      document.getElementById("elevMin").value = r.elevMin != null ? r.elevMin : "";
+      document.getElementById("itinerary").value = r.itinerary || "";
+      document.getElementById("itineraryZh").value = r.itineraryZh || "";
+      document.getElementById("author").value = r.author || "TrailWatch";
+      document.getElementById("pubDate").value = r.date || "";
+      document.getElementById("photos").value = (r.photos || []).join("\n");
+      document.getElementById("difficulty").value = r.difficulty || 2;
+      document.getElementById("image").value = r.image || "";
+      document.getElementById("month").value = r.month || "";
+      document.getElementById("published").checked = !!r.published;
+      document.getElementById("featured").checked = !!r.featured;
+      document.getElementById("official").checked =
+        r.official !== false &&
+        (r.official === true || !r.author || String(r.author).toLowerCase() === "trailwatch");
+      document.querySelectorAll('input[name="cat"]').forEach((cb) => {
+        cb.checked = (r.categories || []).indexOf(cb.value) >= 0;
+      });
+      path = (r.path || []).map((p) => [p[0], p[1]]);
+      redrawPath();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    function renderList() {
+      const list = CMS.getStore().recommended;
+      document.getElementById("list").innerHTML = list
+        .map((r) => {
+          const cats = (r.categories || []).join(", ") || "—";
+          const badge = r.published
+            ? '<span class="cms-badge pub">Published</span>'
+            : '<span class="cms-badge draft">Draft</span>';
+          const off =
+            r.official === true || (!r.author || String(r.author).toLowerCase() === "trailwatch")
+              ? ' <span class="cms-badge gov">Official</span>'
+              : "";
+          return `<tr>
+            <td><strong>${r.title}</strong><br/><span style="color:#6b7280;font-size:0.75rem">${r.titleZh || ""}</span></td>
+            <td>${cats}${r.featured ? " · ★" : ""}</td>
+            <td>${badge}${off}</td>
+            <td>
+              <button class="cms-btn cms-btn-secondary cms-btn-sm" data-edit="${r.id}">Edit</button>
+              ${cmsPreviewBtn("trail", r.id, "View website")}
+              <button class="cms-btn cms-btn-danger cms-btn-sm" data-del="${r.id}">Delete</button>
+            </td>
+          </tr>`;
+        })
+        .join("") || '<tr><td colspan="4">No recommendations yet.</td></tr>';
+
+      document.querySelectorAll("[data-edit]").forEach((b) =>
+        b.addEventListener("click", () => loadEdit(b.dataset.edit))
+      );
+      document.querySelectorAll("[data-del]").forEach((b) =>
+        b.addEventListener("click", () => {
+          if (!confirm("Delete this recommendation?")) return;
+          const store = CMS.getStore();
+          store.recommended = store.recommended.filter((r) => r.id !== b.dataset.del);
+          CMS.setStore(store);
+          renderList();
+          cmsToast("Deleted");
+        })
+      );
+    }
+    renderList();
+    setTimeout(() => map.invalidateSize(), 100);
+    window.addEventListener("resize", () => map.invalidateSize());
+  </script>
+</body>
+</html>

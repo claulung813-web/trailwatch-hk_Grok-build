@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CMS — Badges Summary</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/cms.css" />
+  <style>
+    .sum-stats { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0.35rem 0 0.75rem; }
+    .sum-stat {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;
+      padding: 0.55rem 0.8rem; min-width: 140px;
+    }
+    .sum-stat strong { display: block; font-size: 1.25rem; color: #14532d; }
+    .sum-stat span { font-size: 0.75rem; color: #3f6212; }
+    .sum-series { background: #f9fafb; margin-top: 0.75rem; }
+  </style>
+</head>
+<body class="cms-body">
+  <div id="cmsShell">
+    <h1>Badges Summary</h1>
+    <p class="sub">
+      For each series: how many users opted in, how many earned at least one badge, and who those users are.
+      Edit the catalog in <a href="badges.html">Badges</a>.
+    </p>
+    <div id="summary"></div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/cms-store.js"></script>
+  <script src="js/cms-ui.js"></script>
+  <script>
+    cmsInitShell("badges-summary");
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const groups = CMS.getBadgeSummaries();
+    document.getElementById("summary").innerHTML = groups
+      .map((cat) => {
+        const seriesHtml = (cat.series || [])
+          .map((s) => {
+            const rows = (s.users || [])
+              .map(
+                (u) => `<tr>
+              <td>${esc(u.name)}</td>
+              <td>${esc(u.email || u.userId)}</td>
+              <td>${u.opted ? "Yes" : "—"}</td>
+              <td>${u.badges.length ? esc(u.badges.join(", ")) : "—"}</td>
+            </tr>`
+              )
+              .join("");
+            return `
+            <div class="cms-card sum-series">
+              <strong>${esc(s.name)}</strong>
+              <div class="sum-stats">
+                <div class="sum-stat"><strong>${s.optedCount}</strong><span>Opted into the series</span></div>
+                <div class="sum-stat"><strong>${s.earnedCount}</strong><span>Earned a badge</span></div>
+              </div>
+              ${
+                rows
+                  ? `<table class="cms-table">
+                <thead><tr><th>User</th><th>Email</th><th>Opted in</th><th>Badges earned</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>`
+                  : '<p class="cms-muted" style="margin:0">No users have opted in or earned a badge in this series yet.</p>'
+              }
+            </div>`;
+          })
+          .join("");
+        return `
+          <section style="margin-bottom:1.25rem">
+            <h2 style="margin:0 0 0.25rem;font-size:1.05rem">${esc(cat.name)}</h2>
+            ${seriesHtml || '<p class="cms-muted">No series in this category.</p>'}
+          </section>`;
+      })
+      .join("") || '<p class="cms-muted">No badge series yet.</p>';
+  </script>
+</body>
+</html>

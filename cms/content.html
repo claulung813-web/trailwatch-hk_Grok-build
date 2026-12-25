@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CMS — About &amp; contact</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/cms.css" />
+</head>
+<body class="cms-body">
+  <div id="cmsShell">
+    <h1>About &amp; contact</h1>
+    <p class="sub">
+      Shared About Us and contact snippets.
+      Homepage copy/figures: <a href="homepage.html">Homepage</a> ·
+      Support tabs: <a href="support.html">Support page</a> ·
+      Premium spotlight &amp; feature cards: <a href="premium.html">Premium page</a>.
+    </p>
+
+    <form class="cms-form" id="contentForm">
+      <div class="cms-card">
+        <h3 style="margin-top:0">About Us</h3>
+        <label>About (EN)</label>
+        <textarea id="aboutEn" rows="4"></textarea>
+        <label>About (繁)</label>
+        <textarea id="aboutZh" rows="4"></textarea>
+      </div>
+
+      <div class="cms-card">
+        <h3 style="margin-top:0">Contact</h3>
+        <label>Email</label>
+        <input id="contactEmail" type="email" />
+        <label>Phone</label>
+        <input id="contactPhone" />
+        <label>Address (EN)</label>
+        <input id="contactAddress" />
+        <label>Address (繁)</label>
+        <input id="contactAddressZh" />
+      </div>
+
+      <button type="submit" class="cms-btn cms-btn-primary">Save</button>
+      <a class="cms-btn cms-btn-secondary" href="../about.html" target="_blank" rel="noopener" style="margin-left:0.5rem">Preview About ↗</a>
+    </form>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/cms-store.js"></script>
+  <script src="js/cms-ui.js"></script>
+  <script>
+    cmsInitShell("content");
+    const c = CMS.getStore().content || {};
+    document.getElementById("aboutEn").value = c.aboutEn || "";
+    document.getElementById("aboutZh").value = c.aboutZh || "";
+    document.getElementById("contactEmail").value = c.contactEmail || "";
+    document.getElementById("contactPhone").value = c.contactPhone || "";
+    document.getElementById("contactAddress").value = c.contactAddress || "";
+    document.getElementById("contactAddressZh").value = c.contactAddressZh || "";
+
+    document.getElementById("contentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const store = CMS.getStore();
+      store.content = Object.assign({}, store.content, {
+        aboutEn: document.getElementById("aboutEn").value,
+        aboutZh: document.getElementById("aboutZh").value,
+        contactEmail: document.getElementById("contactEmail").value.trim(),
+        contactPhone: document.getElementById("contactPhone").value.trim(),
+        contactAddress: document.getElementById("contactAddress").value.trim(),
+        contactAddressZh: document.getElementById("contactAddressZh").value.trim(),
+      });
+      CMS.setStore(store);
+      cmsToast("About & contact saved");
+    });
+  </script>
+</body>
+</html>

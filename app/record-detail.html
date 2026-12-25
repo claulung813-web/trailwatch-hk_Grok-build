@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>TrailWatch App — Record Detail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    body { margin: 0; }
+    .phone-body { flex: 1; overflow-y: auto; background: #f3f4f6; min-height: 0; }
+    .app-detail-bar {
+      display: flex; align-items: center; gap: 0.35rem;
+      padding: 2.35rem 0.65rem 0.55rem; background: #fff; border-bottom: 1px solid var(--border);
+    }
+    .app-detail-bar h1 {
+      flex: 1; font-size: 0.95rem; margin: 0; text-align: center; color: #111;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .app-detail-bar .ib {
+      width: 36px; height: 36px; border: none; background: none; cursor: pointer;
+      font-size: 1.25rem; color: #111; display: grid; place-items: center; text-decoration: none;
+      flex-shrink: 0;
+    }
+    #detailMap { height: 210px; width: 100%; }
+    .map-wrap { position: relative; background: #e8ece8; }
+    .rec-cover-hero {
+      width: 100%; aspect-ratio: 4 / 3; max-height: 240px; background: #e8ece8; overflow: hidden;
+    }
+    .rec-cover-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rec-cover-hero.is-empty { min-height: 120px; display: grid; place-items: center; color: #9ca3af; font-size: 0.78rem; }
+    .map-expand {
+      position: absolute; top: 0.55rem; right: 0.55rem; z-index: 500;
+      width: 34px; height: 34px; border: none; border-radius: 8px; background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer;
+    }
+    .rec-card {
+      margin: 0.65rem 0.7rem 0.85rem; background: #fff; border-radius: 14px;
+      padding: 0.85rem 0.9rem 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    }
+    .rec-user-row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.85rem; }
+    .rec-user-row .avatar-sm, .rec-user-row .avatar-fallback { width: 42px; height: 42px; flex-shrink: 0; }
+    .rec-user-meta { flex: 1; min-width: 0; }
+    .rec-user-meta .name { font-weight: 800; font-size: 0.9rem; color: #111; }
+    .rec-user-meta .date { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .rec-rating { font-weight: 700; font-size: 0.9rem; }
+    .rec-rating .star { color: #e8b923; }
+    .rec-stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem 0.35rem;
+    }
+    .rec-stat .ico { font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.1rem; }
+    .rec-stat .val { font-size: 0.88rem; font-weight: 800; color: #111; }
+    .rec-stat .lbl { font-size: 0.62rem; color: var(--text-muted); font-weight: 600; margin-top: 0.08rem; }
+    .rec-card-foot { display: flex; justify-content: flex-end; margin-top: 0.85rem; }
+    .rec-group-btn {
+      background: var(--green-900); color: #fff; border-radius: 10px;
+      padding: 0.5rem 0.9rem; font-weight: 700; font-size: 0.8rem; text-decoration: none;
+    }
+    .route-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem;
+      padding: 0.65rem 0.85rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+      background: #fff; border-top: 1px solid var(--border);
+    }
+    .route-actions .btn-block.full { grid-column: 1 / -1; }
+    .route-actions .bookmark-btn { min-height: 42px; }
+    .photos-block { padding: 0 0.7rem 1.25rem; }
+    .photos-block h2 { font-size: 0.9rem; margin: 0 0 0.5rem; color: var(--green-900); }
+    .photo-strip {
+      display: flex; gap: 0.45rem; overflow-x: auto; padding-bottom: 0.25rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .photo-strip img {
+      width: 112px; height: 112px; object-fit: cover; border-radius: 10px;
+      flex-shrink: 0; background: #e5e7eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-page">
+    <div class="app-page-top">
+      <a href="explore.html?tab=records" id="backWeb"></a>
+      <div class="lang-switch" style="margin:0.75rem auto 0;width:fit-content;background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.25)">
+        <button type="button" data-lang="en" style="color:#fff">EN</button>
+        <button type="button" data-lang="zh" style="color:#fff">繁</button>
+      </div>
+    </div>
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="app-detail-bar">
+          <a class="ib" href="explore.html?tab=records" id="backInline">‹</a>
+          <h1 id="recTitle">—</h1>
+          <button type="button" class="ib" id="btnShare" aria-label="Share">↗</button>
+        </div>
+        <div class="phone-body">
+          <div class="rec-cover-hero" id="recCoverHero"></div>
+          <div class="photos-block" style="padding-top:0.65rem">
+            <div class="photo-strip" id="photoGrid"></div>
+            <p id="photoEmpty" style="display:none;color:var(--text-muted);font-size:0.78rem;margin:0.35rem 0 0"></p>
+          </div>
+          <div class="rec-card">
+            <div class="rec-user-row">
+              <div id="recAvatar"></div>
+              <div class="rec-user-meta">
+                <div class="name" id="recUser">—</div>
+                <div class="date" id="recDate">—</div>
+              </div>
+              <div class="rec-rating"><span class="star">★</span> <span id="recRating">—</span></div>
+            </div>
+            <div class="rec-stats-grid" id="recStats"></div>
+            <div class="rec-card-foot" id="recGroupWrap" hidden>
+              <a class="rec-group-btn" id="recGroupBtn" href="group-detail.html"><span id="recGroupLbl">Group</span> ›</a>
+            </div>
+          </div>
+          <div class="photos-block" style="padding-top:0">
+            <h2 id="photosHeading">Map</h2>
+            <div class="map-wrap" style="border-radius:12px;overflow:hidden">
+              <div id="detailMap"></div>
+              <button type="button" class="map-expand" id="btnExpandMap">⛶</button>
+            </div>
+          </div>
+          <div class="photos-block record-footprint" style="padding-top:0">
+            <h2 id="lblFootprint"></h2>
+            <p id="lblFootprintSub" style="margin:0 0 0.5rem;color:var(--text-muted);font-size:0.75rem"></p>
+            <div class="footprint-wrap" style="border-radius:12px">
+              <div class="footprint-map" id="recordFootprintMap" style="height:200px"></div>
+              <div class="footprint-gate" id="recordFootprintGate"></div>
+            </div>
+          </div>
+          <div class="route-actions">
+            <button type="button" class="btn btn-secondary bookmark-btn icon-only" id="btnBookmark" aria-label="Bookmark"></button>
+            <button type="button" class="btn btn-secondary dup-btn" id="btnDup"></button>
+            <button type="button" class="btn btn-secondary btn-block full" id="btnExportGpx" hidden></button>
+            <a class="btn btn-primary btn-block full" id="btnFollow" href="index.html"></a>
+          </div>
+        </div>
+        <div data-app-nav></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/hikes.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    document.documentElement.lang = TW.getLang() === "zh" ? "zh-Hant" : "en";
+    const lang = TW.getLang();
+    const t = TW.t;
+    document.querySelectorAll(".lang-switch button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === lang);
+      b.addEventListener("click", () => { TW.setLang(b.dataset.lang); location.reload(); });
+    });
+    document.getElementById("backWeb").textContent = "‹ " + t("nav_explore");
+    document.getElementById("photosHeading").textContent = t("rec_map");
+    document.getElementById("lblFootprint").textContent = t("footprint_on_record");
+    document.getElementById("lblFootprintSub").textContent = t("footprint_on_record_sub");
+    document.getElementById("recGroupLbl").textContent = t("rec_view_group_hike");
+    document.getElementById("photoEmpty").textContent = t("rec_no_photos");
+    twMountAppNav("explore");
+
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
+    const from = params.get("from");
+    if (from === "records") {
+      document.getElementById("backInline").href = "records.html";
+      document.getElementById("backWeb").href = "records.html";
+      document.getElementById("backWeb").textContent = "‹ " + t("app_my_records");
+    }
+
+    const rec = TW.getRecord(id) || (TW.records && TW.records[0]);
+    if (!rec) {
+      location.href = "explore.html?tab=records";
+    } else {
+      document.getElementById("recTitle").textContent = TW.tt(rec, "title");
+      document.getElementById("recUser").textContent = rec.user || "—";
+      document.getElementById("recDate").textContent = lang === "zh" && rec.dateZh ? rec.dateZh : (rec.date || "—");
+      document.getElementById("recRating").textContent = rec.rating != null ? rec.rating : "—";
+      document.getElementById("recAvatar").innerHTML = twAvatarHtml(rec.avatar, "avatar-sm", "", rec.user);
+
+      const elev = rec.elevGain != null ? rec.elevGain + " m" : (rec.elev || "—");
+      const started = lang === "zh" && rec.startedZh ? rec.startedZh : (rec.started || "—");
+      const finished = lang === "zh" && rec.finishedZh ? rec.finishedZh : (rec.finished || "—");
+      const stats = [
+        { ico: "📏", val: rec.distance || "—", lbl: t("app_distance") },
+        { ico: "⏱", val: rec.duration || "—", lbl: t("app_duration") },
+        { ico: "〰", val: elev, lbl: t("rec_elev_gain") },
+        { ico: "🔥", val: rec.calories != null ? rec.calories + " kcal" : "—", lbl: t("rec_calories") },
+        { ico: "◔", val: rec.pace || "—", lbl: t("rec_avg_pace") },
+        { ico: "▶", val: started, lbl: t("rec_started") },
+        { ico: "⚑", val: finished, lbl: t("rec_finished") },
+      ];
+      document.getElementById("recStats").innerHTML = stats.map((s) =>
+        `<div class="rec-stat"><div class="ico">${s.ico}</div><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`
+      ).join("");
+
+      if (rec.groupId) {
+        document.getElementById("recGroupWrap").hidden = false;
+        document.getElementById("recGroupBtn").href = "group-detail.html?id=" + encodeURIComponent(rec.groupId);
+      }
+
+      const photos =
+        rec.photos && rec.photos.length
+          ? rec.photos
+          : rec.image
+            ? [rec.image]
+            : [];
+      const coverHero = document.getElementById("recCoverHero");
+      if (photos.length) {
+        const src0 = TW.recordPhotoSrc ? TW.recordPhotoSrc(photos[0]) : photos[0];
+        coverHero.innerHTML = `<img src="${src0}" alt="" />`;
+        if (photos.length > 1) {
+          document.getElementById("photoGrid").innerHTML = photos.slice(1).map((p) =>
+            `<img src="${TW.recordPhotoSrc(p)}" alt="" loading="lazy" onerror="this.remove()" />`
+          ).join("");
+        }
+      } else {
+        coverHero.classList.add("is-empty");
+        coverHero.textContent = t("rec_no_photos");
+        document.getElementById("photoEmpty").style.display = "block";
+      }
+
+      const path = (rec.path && rec.path.length ? rec.path : [[22.35, 114.25]]).map((p) => [p[0], p[1]]);
+      const map = L.map("detailMap", { zoomControl: false }).setView(path[0], 13);
+      TW.addMapTiles(map, { maxZoom: 18 });
+      if (path.length > 1) {
+        const line = L.polyline(path, { color: "#2563eb", weight: 5 }).addTo(map);
+        TW.addRouteEndpoints(map, path);
+        setTimeout(() => { map.invalidateSize(); map.fitBounds(line.getBounds().pad(0.22)); }, 80);
+      }
+      document.getElementById("btnExpandMap").addEventListener("click", () => {
+        map.invalidateSize();
+        if (path.length > 1) map.fitBounds(L.latLngBounds(path).pad(0.15));
+      });
+      if (typeof TW.mountFootprintMap === "function") {
+        TW.mountFootprintMap(document.getElementById("recordFootprintMap"), {
+          gateEl: document.getElementById("recordFootprintGate"),
+          highlightId: rec.id,
+          currentPath: path,
+          premiumHref: "premium.html",
+        });
+      }
+    }
+
+    document.getElementById("btnBookmark").setAttribute("aria-label", t("rec_bookmark"));
+    document.getElementById("btnBookmark").innerHTML = typeof twIcon === "function" ? twIcon("bookmarks") : "🔖";
+    document.getElementById("btnDup").textContent = t("rec_duplicate_edit");
+    document.getElementById("btnExportGpx").textContent = t("app_export_gpx");
+    document.getElementById("btnFollow").textContent = t("app_track_follow");
+    document.getElementById("btnBookmark").addEventListener("click", () => showToast(t("rec_bookmark")));
+    document.getElementById("btnDup").addEventListener("click", () => showToast(t("rec_duplicate_edit")));
+    document.getElementById("btnExportGpx").addEventListener("click", () => showToast(t("app_gpx_exported")));
+    document.getElementById("btnShare").addEventListener("click", () => showToast(t("rec_share")));
+
+    if (rec) {
+      document.getElementById("btnFollow").href =
+        "index.html?follow=route&trail=" + encodeURIComponent(rec.id);
+      const own = typeof TW.recordIsOwn === "function" && TW.recordIsOwn(rec);
+      document.getElementById("btnExportGpx").hidden = !own;
+    }
+  </script>
+</body>
+</html>

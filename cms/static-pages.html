@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CMS — Static pages</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/cms.css" />
+</head>
+<body class="cms-body">
+  <div id="cmsShell">
+    <h1>Static pages</h1>
+    <p class="sub">Each document is its own editor. Open a page to see the live website copy, then edit and save.</p>
+    <div class="cms-page-cards">
+      <a href="page-terms.html">
+        <strong>Terms &amp; Conditions</strong>
+        <p class="cms-muted">Rich text — titles, bold, italic, font size</p>
+      </a>
+      <a href="page-privacy.html">
+        <strong>Privacy policy</strong>
+        <p class="cms-muted">Rich text — same editing tools</p>
+      </a>
+      <a href="page-faq.html">
+        <strong>FAQ</strong>
+        <p class="cms-muted">Add and edit questions and answers</p>
+      </a>
+      <a href="page-map-credits.html">
+        <strong>Map credits</strong>
+        <p class="cms-muted">OpenStreetMap and map attribution</p>
+      </a>
+    </div>
+  </div>
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/cms-store.js"></script>
+  <script src="js/cms-ui.js"></script>
+  <script>cmsInitShell("static");</script>
+</body>
+</html>

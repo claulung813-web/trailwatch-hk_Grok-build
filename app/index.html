@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>TrailWatch App — Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="icon" href="../assets/brand/icon.svg" type="image/svg+xml" />
+  <style>
+    body { margin: 0; }
+    .site-header, .site-footer { display: none !important; }
+    #appMap { width: 100%; height: 100%; position: relative; z-index: 0; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); border: 0;
+    }
+    .phone-topbar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 1100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 3.35rem 0.75rem 0.5rem; pointer-events: none; gap: 0.4rem;
+    }
+    .phone-topbar > * { pointer-events: auto; }
+    .mode-toggle {
+      display: flex; background: #fff; border-radius: 999px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.14); padding: 0.2rem; gap: 0.15rem;
+      border: 1px solid rgba(11, 66, 26, 0.08);
+    }
+    .mode-toggle button {
+      border: none; background: transparent; border-radius: 999px;
+      padding: 0.42rem 0.95rem; font-size: 0.78rem; font-weight: 800;
+      color: var(--text-muted); cursor: pointer; min-width: 4.6rem;
+    }
+    .mode-toggle button.active {
+      background: var(--green-900); color: #fff;
+      box-shadow: 0 2px 8px rgba(11, 66, 26, 0.28);
+    }
+    .round-btn {
+      width: 42px; height: 42px; border-radius: 50%; background: #fff;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2); display: grid; place-items: center;
+      color: #111; text-decoration: none; z-index: 30; position: relative;
+      border: none; cursor: pointer; padding: 0; flex-shrink: 0;
+    }
+    .round-btn svg {
+      width: 20px; height: 20px; stroke: #111; fill: none;
+      stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .gps-pill {
+      background: white; border-radius: 999px; padding: 0.38rem 0.65rem;
+      font-size: 0.72rem; font-weight: 800; color: var(--green-900);
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .gps-pill .gps-signal {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green-500); flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(61, 168, 85, 0.28);
+    }
+    .gps-pill #gpsText { font-weight: 700; white-space: nowrap; }
+    .map-tools-stack {
+      position: absolute; right: 0.75rem; bottom: 7.25rem; z-index: 1100;
+      display: flex; flex-direction: column; gap: 0.45rem; align-items: center;
+    }
+    .map-tools-stack .ctrl {
+      width: 42px; height: 42px; border-radius: 50%; background: #fff;
+      box-shadow: 0 2px 12px rgba(0,0,0,.18); display: grid; place-items: center;
+      color: var(--green-900); border: none; cursor: pointer; padding: 0;
+    }
+    .map-tools-stack .ctrl svg { display: block; }
+    .map-tools-stack .ctrl-report {
+      background: #e84a3c; color: #fff;
+      box-shadow: 0 4px 14px rgba(232, 74, 60, 0.38);
+    }
+    .phone-screen.track-focus .app-bottom-nav { display: grid; }
+    .figma-start-bar {
+      padding: 0.75rem 1.1rem 1.1rem !important;
+      align-items: flex-end; gap: 0.5rem; background: #fff; border-radius: 0;
+    }
+    .start-bar-spacer { width: 56px; flex-shrink: 0; }
+    .figma-start {
+      flex-direction: column; gap: 0.35rem; background: transparent !important;
+      color: #1a1a1a !important; max-width: none; padding: 0; font-size: 0.8rem; font-weight: 600;
+    }
+    .figma-start-pill {
+      width: 88px; height: 52px; border-radius: 999px; background: var(--green-900);
+      display: grid; place-items: center; box-shadow: 0 4px 14px rgba(11, 66, 26, 0.35);
+    }
+    .figma-start:hover .figma-start-pill { background: var(--green-800); }
+    .figma-sheet {
+      padding: 0.45rem 1.1rem 1rem !important; max-height: 38%; overflow-y: auto;
+      transition: max-height 0.25s ease;
+    }
+    .figma-sheet.expanded { max-height: 72% !important; }
+    .figma-pause-sheet { max-height: 70% !important; }
+    .auto-pause-toggle {
+      display: flex; align-items: flex-start; gap: 0.55rem;
+      margin: 0.35rem 0 0.65rem; padding: 0.55rem 0.65rem;
+      background: #f3f6f3; border-radius: 10px; cursor: pointer;
+      font-size: 0.78rem; color: var(--green-900); line-height: 1.35;
+    }
+    .auto-pause-toggle input { margin-top: 0.15rem; flex-shrink: 0; }
+    .auto-pause-toggle strong { display: block; font-size: 0.82rem; }
+    .auto-pause-toggle small { display: block; color: var(--text-muted); font-size: 0.7rem; margin-top: 0.1rem; }
+    .auto-pause-banner {
+      margin: 0 0 0.65rem; padding: 0.45rem 0.65rem; border-radius: 8px;
+      background: #fff7ed; color: #9a3412; font-size: 0.78rem; font-weight: 600;
+      text-align: center;
+    }
+    .auto-pause-banner.hidden { display: none; }
+    .gps-pill.auto-paused { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+    .offtrack-banner {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      top: 3.55rem; z-index: 520; max-width: calc(100% - 1.5rem);
+      background: #7f1d1d; color: #fff; font-size: 0.72rem; font-weight: 700;
+      padding: 0.4rem 0.75rem; border-radius: 999px; text-align: center;
+      box-shadow: 0 4px 14px rgba(127, 29, 29, 0.35); pointer-events: none;
+    }
+    .offtrack-banner.hidden { display: none; }
+    #offTrackToggleWrap .app-premium-pill { margin-left: 0.25rem; vertical-align: middle; }
+    .sheet-handle-hit {
+      display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
+      width: 100%; border: none; background: none; cursor: pointer; padding: 0.15rem 0 0.2rem;
+    }
+    .sheet-handle {
+      width: 44px; height: 5px; border-radius: 999px;
+      background: #9ca3af; margin: 0;
+    }
+    .drawer-chevron {
+      display: block; width: 22px; height: 12px; color: var(--green-700);
+      transition: transform 0.2s ease;
+    }
+    .figma-sheet.expanded .drawer-chevron { transform: rotate(180deg); }
+    .figma-sheet.hint-drawer .sheet-handle {
+      background: var(--green-700);
+    }
+    .figma-sheet.hint-drawer .drawer-chevron {
+      animation: twChevronNudge 0.85s ease-in-out 6;
+    }
+    .figma-pause-sheet .sheet-handle {
+      display: block; margin: 0 auto 0.65rem;
+    }
+    @keyframes twChevronNudge {
+      0%, 100% { transform: translateY(0); opacity: 0.55; }
+      50% { transform: translateY(-7px); opacity: 1; }
+    }
+    .figma-actions { gap: 2.4rem !important; margin-bottom: 0.55rem !important; }
+    .action-circle { color: #1a1a1a !important; font-weight: 600; }
+    .action-circle .circle {
+      width: 54px; height: 54px; box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    }
+    .action-circle .circle.red { background: #e84a3c; }
+    .action-circle .circle.amber { background: #f0a020; }
+    .action-circle .circle.blue { background: #4a90c8; }
+    .action-circle .circle.green { background: #1f8f4a; }
+    .figma-live-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;
+      padding-top: 0.15rem; border-top: 1px solid #eee;
+    }
+    .live-stat, .p-stat {
+      display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+      font-size: 0.82rem; font-weight: 700; color: #1a1a1a; padding: 0.5rem 0.15rem;
+    }
+    .live-stat + .live-stat { border-left: 1px solid #e5e7eb; }
+    .drawer-extra { display: none; margin-top: 0.15rem; }
+    .figma-sheet.expanded .drawer-extra { display: block; }
+    .figma-sheet.expanded .figma-live-stats-compact { display: none; }
+    .figma-open-stats {
+      display: grid; gap: 0.15rem; margin-bottom: 0.55rem;
+      border-top: 1px solid #eee; padding-top: 0.25rem;
+    }
+    .figma-open-stats .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+    }
+    .figma-open-stats .stats-row.cols-2 {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    .figma-open-stats .live-stat {
+      justify-content: flex-start; padding: 0.45rem 0.2rem;
+      font-size: 0.8rem;
+    }
+    .figma-open-stats .live-stat + .live-stat { border-left: none; }
+    .elev-pace-chart {
+      margin-top: 0.25rem; padding: 0.35rem 0 0.15rem;
+    }
+    .elev-pace-chart .chart-heads {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em;
+      margin-bottom: 0.2rem;
+    }
+    .elev-pace-chart .chart-heads .elev { color: #7cb342; }
+    .elev-pace-chart .chart-heads .pace { color: #7eb6d9; }
+    .elev-pace-chart svg { width: 100%; height: auto; display: block; }
+    .figma-pause-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.15rem 0; margin-bottom: 0.75rem;
+    }
+    .p-stat { font-size: 0.78rem; }
+    .cleanup-link, .follow-hint {
+      display: block; width: 100%; text-align: center; margin-top: 0.25rem; padding: 0.3rem;
+      font-size: 0.72rem; font-weight: 600; color: var(--green-700); background: none; border: none; cursor: pointer;
+    }
+    .follow-banner {
+      display: none; margin: 0 0.75rem; padding: 0.45rem 0.65rem; border-radius: 10px;
+      background: rgba(255,255,255,0.95); box-shadow: 0 2px 10px rgba(0,0,0,.1);
+      font-size: 0.72rem; font-weight: 600; color: var(--green-900); z-index: 1100;
+      position: absolute; left: 0; right: 0; top: 6.4rem;
+    }
+    .follow-banner.show { display: block; }
+    .ico-clock::before, .ico-pin::before, .ico-elev::before,
+    .ico-elev-up::before, .ico-elev-down::before, .ico-pace::before, .ico-alt::before {
+      font-size: 0.8rem; opacity: 0.85;
+    }
+    .ico-clock::before { content: "⏱"; color: #7cb342; }
+    .ico-pin::before { content: "📍"; color: #4a90c8; }
+    .ico-elev::before, .ico-elev-up::before { content: "〰"; color: #7cb342; font-weight: 800; }
+    .ico-elev-down::before { content: "〰"; color: #7cb342; }
+    .ico-pace::before { content: "◔"; color: #4a90c8; }
+    .ico-alt::before { content: "▴"; color: #0b421a; }
+    .figma-field { margin-bottom: 0.65rem; }
+    .figma-field-label {
+      display: block; font-size: 0.8rem; font-weight: 700; color: var(--green-900); margin-bottom: 0.3rem;
+    }
+    .figma-input {
+      background: #eef7f0 !important; border: 1px solid #d5e6da !important; border-radius: 10px !important;
+    }
+    .privacy-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.55rem;
+    }
+    .privacy-grid label {
+      display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600;
+      padding: 0.4rem 0.5rem; border: 1px solid #d5e6da; border-radius: 8px; background: #f7faf7;
+      cursor: pointer; color: var(--green-900);
+    }
+    .privacy-grid input { accent-color: var(--green-700); }
+    .figma-sheet:not(.expanded) #btnPause { display: none; }
+    .plan-tools {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.45rem;
+    }
+    .plan-tools button {
+      border: 1px solid #d5e6da; background: #f7faf7; border-radius: 10px;
+      padding: 0.4rem 0.35rem; font-size: 0.72rem; font-weight: 800; color: var(--green-900); cursor: pointer;
+    }
+    .plan-tools button.active { background: var(--green-900); color: #fff; border-color: var(--green-900); }
+    .plan-tools-row { display: flex; gap: 0.35rem; margin-bottom: 0.45rem; }
+    .mk {
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      color: #fff; font-size: 0.58rem; font-weight: 800; box-shadow: 0 1px 4px rgba(0,0,0,.28);
+    }
+    .mk-start { background: #2d8a45; }
+    .mk-end { background: #d64545; }
+    .mk-via { background: #2563eb; }
+    .mk-poi { background: #f5a623; color: #1a1a1a; }
+    .start-bar-spacer { width: 56px; flex-shrink: 0; visibility: hidden; pointer-events: none; }
+    .leaflet-tooltip.follow-name {
+      background: #fff; border: none; border-radius: 6px; padding: 0.12rem 0.35rem;
+      font-weight: 800; font-size: 0.62rem; color: var(--green-900);
+      box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    }
+    .leaflet-tooltip-top.follow-name::before { display: none; }
+    .plan-panel {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      max-height: 58%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fff;
+      padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12);
+    }
+    .plan-panel.show { display: block; }
+    .phone-screen.plan-mode .map-tools-stack { bottom: auto; top: 9.25rem; }
+    .plan-fields { margin: 0.5rem 0 0.65rem; }
+    .plan-fields .figma-field { margin-bottom: 0.55rem; }
+    .plan-fields .figma-field-label { font-size: 0.72rem; }
+    .plan-fields .figma-input { font-size: 0.82rem; padding: 0.45rem 0.55rem; }
+    .plan-fields .privacy-grid { margin-top: 0.25rem; }
+    .plan-tools-row .btn { flex: 1; padding: 0.4rem; font-size: 0.78rem; }
+    .plan-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; margin: 0.55rem 0;
+    }
+    .plan-stat {
+      text-align: center; background: #f7faf7; border-radius: 10px; padding: 0.45rem 0.2rem;
+    }
+    .plan-stat .val { font-weight: 800; color: var(--green-900); font-size: 0.85rem; }
+    .plan-stat .lbl { font-size: 0.62rem; color: var(--text-muted); }
+    .env-modal {
+      position: absolute; inset: 0; z-index: 45; display: none;
+      background: rgba(0,0,0,0.35); align-items: flex-end;
+    }
+    .env-modal.open { display: flex; }
+    .env-modal-sheet {
+      background: white; border-radius: 20px 20px 0 0; padding: 1.15rem 1.2rem 1.35rem;
+      width: 100%; max-height: 70%; overflow-y: auto;
+    }
+    .figma-photo-modal .env-modal-sheet { max-height: 92%; padding: 0; border-radius: 0; }
+    .figma-photo-sheet { display: flex; flex-direction: column; min-height: 100%; }
+    .figma-photo-head {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.85rem 1rem; border-bottom: 1px solid #eee;
+    }
+    .figma-photo-head strong { flex: 1; text-align: center; color: var(--green-900); margin-right: 2rem; }
+    .figma-back {
+      width: 36px; height: 36px; border: none; background: none;
+      font-size: 1.5rem; color: var(--green-900); cursor: pointer;
+    }
+    .figma-photo-preview {
+      height: 160px; background:
+        linear-gradient(160deg, rgba(11,66,26,0.25), rgba(0,0,0,0.15)),
+        url("https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&q=80") center/cover;
+      position: relative;
+    }
+    .figma-photo-add {
+      font-size: 0.85rem; font-weight: 700; color: var(--green-900);
+      padding: 0.85rem 1.1rem 0.35rem; margin: 0;
+    }
+    .figma-photo-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.65rem 1.1rem; border-bottom: 1px solid #eee;
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+    .figma-photo-val { color: var(--green-900); font-weight: 700; }
+    .figma-icon-pick { display: flex !important; gap: 0.35rem; margin: 0 !important; }
+    .figma-icon-pick button { padding: 0.35rem 0.55rem !important; font-size: 0.7rem !important; }
+    .figma-photo-sheet .figma-field { padding: 0 1.1rem; }
+    .figma-photo-sheet .btn { margin: 1rem 1.1rem 1.25rem; width: calc(100% - 2.2rem); }
+    .figma-photo-modal.open { align-items: stretch; background: #fff; }
+    .share-url {
+      font-size: 0.72rem; word-break: break-all; background: #f3f4f6;
+      padding: 0.55rem 0.65rem; border-radius: 8px; margin: 0.65rem 0; color: var(--green-900);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-page">
+    <div class="app-page-top">
+      <a href="../get-app.html" id="backWeb"></a>
+      <p style="font-size:0.8rem;opacity:0.8;margin-top:0.5rem" id="appNote"></p>
+      <div id="envPillWrap" style="margin-top:0.5rem"></div>
+      <div class="lang-switch" style="margin:0.75rem auto 0;width:fit-content;background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.25)">
+        <button type="button" data-lang="en" style="color:#fff">EN</button>
+        <button type="button" data-lang="zh" style="color:#fff">繁</button>
+      </div>
+    </div>
+
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen track-focus">
+        <div class="map-shell">
+          <div id="appMap"></div>
+          <div class="phone-topbar">
+            <button type="button" class="round-btn" id="trackBack" title="Back" aria-label="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="mode-toggle" id="modeToggle" role="group">
+              <button type="button" class="active" data-mode="track" id="modeTrack">Track</button>
+              <button type="button" data-mode="plan" id="modePlan">Plan</button>
+            </div>
+            <div class="gps-pill figma-gps" id="gpsPill" title="">
+              <span class="gps-signal" aria-hidden="true"></span>
+              <span id="gpsText"></span>
+            </div>
+          </div>
+          <div class="follow-banner" id="followBanner"></div>
+          <div class="offtrack-banner hidden" id="offTrackBanner" role="alert"></div>
+          <div class="map-tools-stack" id="mapToolsStack">
+            <button type="button" class="ctrl ctrl-report" id="btnMapReport" aria-label="Report">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button class="ctrl" id="btnLocate" type="button" aria-label="Locate">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+            <button class="ctrl" type="button" id="btnLayers" aria-label="Offline maps">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3z"/><path d="M3 12.5 12 17l9-4.5"/><path d="M3 17.5 12 22l9-4.5"/><path d="M19 6v11"/></svg>
+            </button>
+            <button class="ctrl" type="button" id="btnLiveShare" aria-label="Live share">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Idle Track -->
+        <div class="start-bar figma-start-bar" id="idleBar">
+          <span class="action-circle start-bar-spacer" aria-hidden="true"></span>
+          <button class="btn-start figma-start" id="btnStart" type="button">
+            <span class="figma-start-pill" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+            </span>
+            <span id="lblStart"></span>
+          </button>
+          <span class="action-circle start-bar-spacer" aria-hidden="true"></span>
+        </div>
+
+        <!-- Plan panel -->
+        <div class="plan-panel" id="planPanel">
+          <button type="button" class="figma-back" id="planBack" aria-label="Back">‹</button>
+          <div class="plan-tools" id="planTools">
+            <button type="button" class="active" data-tool="start" id="btnPlanStartHere"></button>
+            <button type="button" data-tool="end" id="btnPlanEndHere"></button>
+            <button type="button" data-tool="via" id="btnPlanViaHere"></button>
+            <button type="button" data-tool="poi" id="btnAddPoi"></button>
+          </div>
+          <div class="plan-tools-row">
+            <button type="button" class="btn btn-secondary" id="btnPlanUndo"></button>
+          </div>
+          <div class="plan-stats">
+            <div class="plan-stat"><div class="val" id="planDist">—</div><div class="lbl" id="planDistLbl"></div></div>
+            <div class="plan-stat"><div class="val" id="planDur">—</div><div class="lbl" id="planDurLbl"></div></div>
+            <div class="plan-stat"><div class="val" id="planGain">—</div><div class="lbl" id="planGainLbl"></div></div>
+          </div>
+          <div class="plan-fields">
+            <div class="form-group figma-field">
+              <label class="figma-field-label" id="lblPlanTitle"></label>
+              <input class="form-input figma-input" id="planTitle" />
+            </div>
+            <div class="form-group figma-field">
+              <label class="figma-field-label" id="lblPlanDesc"></label>
+              <textarea class="form-textarea figma-input" id="planDesc" rows="2"></textarea>
+            </div>
+            <div class="form-group figma-field" style="margin:0">
+              <label class="figma-field-label" id="lblPlanPrivacy"></label>
+              <div class="privacy-grid">
+                <label><input type="radio" name="planPrivacy" value="public" /> <span id="planPrivPublic"></span></label>
+                <label><input type="radio" name="planPrivacy" value="private" checked /> <span id="planPrivPrivate"></span></label>
+              </div>
+            </div>
+          </div>
+          <p style="font-size:0.7rem;color:var(--text-muted);margin:0 0 0.5rem" id="planHint"></p>
+          <button type="button" class="btn btn-primary btn-block" id="btnPlanSaveMain" style="padding:0.55rem;font-size:0.85rem"></button>
+        </div>
+
+        <!-- Live tracking drawer -->
+        <div class="track-sheet figma-sheet hidden" id="activeSheet">
+          <button type="button" class="sheet-handle-hit" id="sheetHandle">
+            <span class="sheet-handle" aria-hidden="true"></span>
+            <svg class="drawer-chevron" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 9l7-6 7 6"/>
+              <path d="M5 13l7-6 7 6"/>
+            </svg>
+          </button>
+          <div class="track-actions figma-actions">
+            <button class="action-circle" type="button" id="btnPause">
+              <span class="circle amber" aria-hidden="true">❚❚</span>
+              <span id="lblPause"></span>
+            </button>
+            <button class="action-circle" type="button" id="btnPhoto">
+              <span class="circle blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </span>
+              <span id="lblPhoto"></span>
+            </button>
+          </div>
+          <!-- Collapsed: Duration · Distance · Current altitude -->
+          <div class="figma-live-stats figma-live-stats-compact">
+            <div class="live-stat"><span class="ico-clock"></span><span id="mTime">00:00:00</span></div>
+            <div class="live-stat"><span class="ico-pin"></span><span id="mDist">0.00 km</span></div>
+            <div class="live-stat"><span class="ico-alt"></span><span id="mAltCompact">142 m</span></div>
+          </div>
+          <!-- Open drawer: duration, distance, altitude, pace, gain, loss + graph -->
+          <div class="drawer-extra">
+            <div class="figma-open-stats">
+              <div class="stats-row">
+                <div class="live-stat"><span class="ico-clock"></span><span id="mTimeOpen">00:00:00</span></div>
+                <div class="live-stat"><span class="ico-pin"></span><span id="mDistOpen">0.00 km</span></div>
+                <div class="live-stat"><span class="ico-alt"></span><span id="mAltOpen">142 m</span></div>
+              </div>
+              <div class="stats-row cols-2">
+                <div class="live-stat"><span class="ico-pace"></span><span id="mPace">— /km</span></div>
+                <div class="live-stat"><span class="ico-elev-up"></span><span id="mGain">0 m</span></div>
+                <div class="live-stat"><span class="ico-elev-down"></span><span id="mLoss">0 m</span></div>
+              </div>
+            </div>
+            <label class="auto-pause-toggle" id="autoPauseToggleWrap">
+              <input type="checkbox" id="autoPauseToggle" checked />
+              <span>
+                <strong id="lblAutoPause"></strong>
+                <small id="hintAutoPause"></small>
+              </span>
+            </label>
+            <label class="auto-pause-toggle" id="offTrackToggleWrap">
+              <input type="checkbox" id="offTrackToggle" />
+              <span>
+                <strong><span id="lblOffTrack"></span> <span class="app-premium-pill" id="offTrackPremPill"></span></strong>
+                <small id="hintOffTrack"></small>
+              </span>
+            </label>
+            <div class="elev-pace-chart" aria-hidden="true">
+              <div class="chart-heads">
+                <span class="elev" id="lblElevAxis">ELEVATION (M)</span>
+                <span class="pace" id="lblPaceAxis">PACE (MIN/KM)</span>
+              </div>
+              <svg viewBox="0 0 320 148" role="img">
+                <!-- grid -->
+                <g stroke="#e8ece8" stroke-width="1">
+                  <line x1="36" y1="12" x2="284" y2="12" />
+                  <line x1="36" y1="36" x2="284" y2="36" />
+                  <line x1="36" y1="60" x2="284" y2="60" />
+                  <line x1="36" y1="84" x2="284" y2="84" />
+                  <line x1="36" y1="108" x2="284" y2="108" />
+                </g>
+                <!-- elevation area + line -->
+                <path d="M36,100 L70,88 L110,70 L150,52 L190,28 L230,42 L284,56 L284,108 L36,108 Z"
+                  fill="rgba(124,179,66,0.22)" />
+                <path d="M36,100 L70,88 L110,70 L150,52 L190,28 L230,42 L284,56"
+                  fill="none" stroke="#7cb342" stroke-width="2.5" stroke-linejoin="round" />
+                <!-- left elev axis -->
+                <g fill="#9aa39a" font-size="9" font-family="system-ui,sans-serif" text-anchor="end">
+                  <text x="30" y="16">1000</text>
+                  <text x="30" y="40">750</text>
+                  <text x="30" y="64">500</text>
+                  <text x="30" y="88">250</text>
+                  <text x="30" y="112">0</text>
+                </g>
+                <!-- right pace axis -->
+                <g fill="#9aa39a" font-size="9" font-family="system-ui,sans-serif" text-anchor="start">
+                  <text x="290" y="16">20</text>
+                  <text x="290" y="40">15</text>
+                  <text x="290" y="64">10</text>
+                  <text x="290" y="88">5</text>
+                  <text x="290" y="112">0</text>
+                </g>
+                <!-- x labels -->
+                <g fill="#9aa39a" font-size="9" font-family="system-ui,sans-serif" text-anchor="middle">
+                  <text x="36" y="130">0:00</text>
+                  <text x="160" y="130">30:00</text>
+                  <text x="284" y="130">1:00:00</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <button type="button" class="cleanup-link" id="btnCleanup"><span id="lblCleanup">Cleanup</span></button>
+          <span class="sr-only" id="lTime"></span>
+          <span class="sr-only" id="lDist"></span>
+          <span class="sr-only" id="lPace"></span>
+          <span class="sr-only" id="lGain"></span>
+          <span class="sr-only" id="lLoss"></span>
+          <span class="sr-only" id="mAlt">142</span>
+        </div>
+
+        <!-- Pause / Save -->
+        <div class="track-sheet figma-sheet figma-pause-sheet hidden" id="pauseSheet">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <p class="auto-pause-banner hidden" id="autoPauseBanner" role="status"></p>
+          <div class="track-actions figma-actions">
+            <button class="action-circle" type="button" id="btnDiscard">
+              <span class="circle red" aria-hidden="true">✕</span>
+              <span id="lblDiscard"></span>
+            </button>
+            <button class="action-circle" type="button" id="btnResume">
+              <span class="circle amber" aria-hidden="true">▶</span>
+              <span id="lblResume"></span>
+            </button>
+            <button class="action-circle" type="button" id="btnSave">
+              <span class="circle green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              </span>
+              <span id="lblSave"></span>
+            </button>
+          </div>
+          <div class="figma-pause-stats">
+            <div class="p-stat"><span class="ico-clock"></span><span id="pTime">00:00:00</span></div>
+            <div class="p-stat"><span class="ico-pin"></span><span id="pDist">0.00 km</span></div>
+            <div class="p-stat"><span class="ico-alt"></span><span id="pAlt">142 m</span></div>
+            <div class="p-stat"><span class="ico-pace"></span><span id="pPace">— /km</span></div>
+            <div class="p-stat"><span class="ico-elev-up"></span><span id="pGain">0 m</span></div>
+            <div class="p-stat"><span class="ico-elev-down"></span><span id="pLoss">0 m</span></div>
+          </div>
+          <div class="form-group figma-field">
+            <label id="lblTitle" class="figma-field-label"></label>
+            <input class="form-input figma-input" id="hikeTitle" />
+          </div>
+          <div class="form-group figma-field">
+            <label id="lblPrivacy" class="figma-field-label"></label>
+            <div class="privacy-grid" id="privacyGrid">
+              <label><input type="radio" name="privacy" value="public" checked /> <span id="privPublic"></span></label>
+              <label><input type="radio" name="privacy" value="private" /> <span id="privPrivate"></span></label>
+            </div>
+          </div>
+          <div class="form-group figma-field">
+            <label id="lblActivityTags" class="figma-field-label"></label>
+            <p id="hintActivityTags" style="font-size:0.68rem;color:var(--text-muted);margin:0 0 0.4rem"></p>
+            <div class="activity-tag-picker" id="activityTagPicker"></div>
+          </div>
+          <div class="form-group figma-field" style="margin:0">
+            <label id="lblDetails" class="figma-field-label"></label>
+            <textarea class="form-textarea figma-input" id="hikeDetails" rows="2"></textarea>
+          </div>
+          <span class="sr-only" id="plDur"></span>
+          <span class="sr-only" id="plDist"></span>
+          <span class="sr-only" id="plGain"></span>
+        </div>
+
+        <div class="env-modal" id="modalPlanLeave">
+          <div class="env-modal-sheet">
+            <strong style="color:var(--green-900)" id="planLeaveTitle"></strong>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin:0.65rem 0 1rem" id="planLeaveBody"></p>
+            <div style="display:flex;gap:0.5rem">
+              <button type="button" class="btn btn-secondary" style="flex:1" id="planLeaveStay"></button>
+              <button type="button" class="btn btn-primary" style="flex:1" id="planLeaveConfirm"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="env-modal" id="modalA">
+          <div class="env-modal-sheet">
+            <button type="button" class="figma-back env-sheet-back" data-close-modal="modalA" aria-label="Back">‹</button>
+            <strong style="color:var(--green-900)" id="aTitle"></strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0.35rem 0 0" id="aHint"></p>
+            <label class="env-sheet-check"><input type="checkbox" id="checkA" /> <span id="aLabel"></span></label>
+            <div style="display:flex;gap:0.5rem">
+              <button type="button" class="btn btn-secondary" style="flex:1" id="skipA"></button>
+              <button type="button" class="btn btn-primary" style="flex:1" id="confirmA"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="env-modal" id="modalE">
+          <div class="env-modal-sheet">
+            <button type="button" class="figma-back env-sheet-back" data-close-modal="modalE" aria-label="Back">‹</button>
+            <strong style="color:var(--green-900)" id="eTitle"></strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0.35rem 0 0" id="eHint"></p>
+            <label class="env-sheet-check"><input type="checkbox" id="checkE" /> <span id="eLabel"></span></label>
+            <div style="display:flex;gap:0.5rem">
+              <button type="button" class="btn btn-secondary" style="flex:1" id="skipE"></button>
+              <button type="button" class="btn btn-primary" style="flex:1" id="confirmE"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="env-modal figma-photo-modal" id="modalB">
+          <div class="env-modal-sheet figma-photo-sheet">
+            <header class="figma-photo-head">
+              <button type="button" class="figma-back" id="closeB" aria-label="Back">‹</button>
+              <strong id="bTitle"></strong>
+            </header>
+            <div class="figma-photo-preview"></div>
+            <p class="figma-photo-add" id="bHint"></p>
+            <div class="figma-photo-row"><span>Category</span><span class="figma-photo-val">Biodiversity ▾</span></div>
+            <div class="figma-photo-row">
+              <span id="lblIcon">Icon</span>
+              <div class="photo-type-grid figma-icon-pick">
+                <button type="button" class="active" data-ptype="landscape" id="ptL"></button>
+                <button type="button" data-ptype="animal" id="ptA"></button>
+                <button type="button" data-ptype="plant" id="ptP"></button>
+              </div>
+            </div>
+            <div class="form-group figma-field" style="margin-top:0.75rem">
+              <label class="figma-field-label" id="lblPhotoPrivModal"></label>
+              <select class="form-select figma-input" id="photoPrivModal">
+                <option value="public"></option>
+                <option value="private"></option>
+              </select>
+            </div>
+            <div class="form-group figma-field">
+              <label class="figma-field-label">Description</label>
+              <textarea class="form-textarea figma-input" id="photoDesc" rows="2"></textarea>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="submitB"></button>
+          </div>
+        </div>
+
+        <div class="env-modal" id="modalD">
+          <div class="env-modal-sheet">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+              <button type="button" class="btn btn-secondary" id="backD" style="padding:0.4rem 0.75rem;font-size:0.8rem">‹ <span id="dBackLbl"></span></button>
+              <strong style="color:var(--green-900);flex:1;text-align:center" id="dTitle"></strong>
+              <button type="button" id="closeD" aria-label="Close">✕</button>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0.35rem 0" id="dHint"></p>
+            <div class="cleanup-slots">
+              <button type="button" class="cleanup-slot" id="slotBefore"><span>📷</span><span id="dBefore"></span></button>
+              <button type="button" class="cleanup-slot" id="slotAfter"><span>📷</span><span id="dAfter"></span></button>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="submitD" disabled></button>
+          </div>
+        </div>
+
+        <div class="env-modal" id="modalShare">
+          <div class="env-modal-sheet">
+            <button type="button" class="figma-back env-sheet-back" data-close-modal="modalShare" aria-label="Back">‹</button>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="color:var(--green-900)" id="shareTitle"></strong>
+              <button type="button" id="closeShare">✕</button>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0.4rem 0" id="shareBody"></p>
+            <span class="app-premium-pill" id="sharePremium"></span>
+            <p style="font-size:0.78rem;font-weight:700;margin:0.65rem 0 0.35rem;color:var(--green-900)" id="shareFriendsLbl"></p>
+            <div class="share-friends" id="shareFriends"></div>
+            <div class="share-url" id="shareUrl"></div>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 0.35rem" id="shareLiveHint"></p>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 0.55rem" id="shareEmailHint"></p>
+            <a class="btn btn-secondary btn-block" id="shareOpenWeb" href="../live.html" target="_blank" rel="noopener" style="margin-bottom:0.45rem"></a>
+            <button type="button" class="btn btn-primary btn-block" id="copyShare"></button>
+          </div>
+        </div>
+
+        <div class="env-modal" id="offlineMapsSheet">
+          <div class="env-modal-sheet">
+            <button type="button" class="figma-back env-sheet-back" data-close-modal="offlineMapsSheet" aria-label="Back">‹</button>
+            <strong style="color:var(--green-900)" id="offlineMapsTitle"></strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0.45rem 0 0.75rem" id="offlineMapsBody"></p>
+            <span class="app-premium-pill" id="offlineMapsPrem"></span>
+            <a class="btn btn-primary btn-block" style="margin-top:0.85rem" href="../get-app.html#premium" id="offlineMapsUpgrade"></a>
+          </div>
+        </div>
+
+        <div class="app-report-sheet" id="reportSheet">
+          <div class="map-part">
+            <button type="button" class="round-btn report-sheet-back" id="reportBackBtn" aria-label="Back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div id="reportMiniMap" style="width:100%;height:100%"></div>
+            <div class="picker-map-hint" id="reportMapHint"></div>
+          </div>
+          <div class="form-part">
+            <div class="report-sheet-head">
+              <button type="button" class="report-back-ico" id="closeAppReport" aria-label="Back">‹</button>
+              <strong id="reportTitle"></strong>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.55rem" id="reportLive"></p>
+            <div class="form-group" style="margin-bottom:0.5rem">
+              <label id="lblReportPhotos"></label>
+              <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 0.35rem" id="hintReportPhotos"></p>
+              <button type="button" class="btn btn-amber btn-block" id="appAddPhotos"></button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem">
+              <div class="form-group" style="margin-bottom:0.5rem">
+                <label id="lblReportDate"></label>
+                <input class="form-input" type="text" id="appReportDate" />
+              </div>
+              <div class="form-group" style="margin-bottom:0.5rem">
+                <label id="lblReportTime"></label>
+                <input class="form-input" type="text" id="appReportTime" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0.5rem">
+              <label id="lblCat"></label>
+              <select class="form-select" id="appCat">
+                <option value="waste"></option>
+                <option value="tree"></option>
+                <option value="vandalism"></option>
+                <option value="obstruction"></option>
+              </select>
+            </div>
+            <div class="loc-preview" style="margin-bottom:0.5rem">
+              <div id="liveAddress"></div>
+              <div id="liveCoords">📍 —</div>
+              <button type="button" id="appPickOnMap" style="margin-top:0.35rem"></button>
+            </div>
+            <div class="form-group" style="margin-bottom:0.5rem">
+              <label id="lblReportIncTitle"></label>
+              <input class="form-input" id="appReportTitle" />
+            </div>
+            <div class="form-group" style="margin-bottom:0.65rem">
+              <label id="lblReportDesc"></label>
+              <textarea class="form-textarea" id="appReportDesc" rows="2"></textarea>
+            </div>
+            <button class="btn btn-primary btn-block" id="submitAppReport"></button>
+          </div>
+        </div>
+
+        <div data-app-nav></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/live-routes.js"></script>
+  <script src="../js/env-badge.js"></script>
+  <script src="../js/hikes.js"></script>
+  <script src="../js/cms-store.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    document.documentElement.lang = TW.getLang() === "zh" ? "zh-Hant" : "en";
+    const lang = TW.getLang();
+    document.querySelectorAll(".lang-switch button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === lang);
+      b.addEventListener("click", () => { TW.setLang(b.dataset.lang); location.reload(); });
+    });
+
+    const hikeId = "hike_" + Date.now();
+    const LIVE_EMAIL = "safety@trailwatch.hk";
+    let liveSharing = false;
+    function liveShareUrl() {
+      return typeof TW.liveShareWebsiteUrl === "function"
+        ? TW.liveShareWebsiteUrl(hikeId)
+        : "../live.html?id=" + encodeURIComponent(hikeId);
+    }
+    function buildLiveSession() {
+      const pos = marker.getLatLng();
+      const eta = new Date(Date.now() + 2.5 * 3600 * 1000);
+      return {
+        id: hikeId,
+        lat: pos.lat,
+        lng: pos.lng,
+        path: recordedPath.length > 1
+          ? recordedPath
+          : planSpine().length >= 2
+            ? planSpine().map((ll) => [ll.lat, ll.lng])
+            : route,
+        eta: eta.toISOString(),
+        title: document.getElementById("hikeTitle").value.trim() || (lang === "zh" ? "進行中的行程" : "Live hike"),
+        tracking: state === "active",
+        updatedAt: Date.now(),
+      };
+    }
+    function persistLiveSession() {
+      const session = buildLiveSession();
+      if (typeof TW.saveLiveShareSession === "function") TW.saveLiveShareSession(session);
+      else {
+        try { localStorage.setItem("tw_live_share", JSON.stringify(session)); } catch (e) {}
+      }
+      return session;
+    }
+    function renderShareFriends() {
+      const box = document.getElementById("shareFriends");
+      if (!box) return;
+      const friends = TW.demoFriends || [];
+      box.innerHTML = friends
+        .map(
+          (f) => `<button type="button" class="share-friend-btn" data-friend-id="${TW.escapeHtml(f.id)}" data-friend-name="${TW.escapeHtml(f.name)}">
+            ${twAvatarHtml(f.avatar, "avatar-sm", "", f.name)}
+            <span>${TW.escapeHtml(f.name)}</span>
+          </button>`
+        )
+        .join("");
+    }
+    let hikeStarted = false;
+    let fieldStops = [];
+    const fieldPhotoSamples = ["assets/brand/img-hiking.jpg", "assets/brand/img-route.webp"];
+    let photoType = "landscape";
+    let cleanupBefore = false;
+    let cleanupAfter = false;
+    let drawerOpen = false;
+    let mapMode = "track";
+    let planStart = null;
+    let planEnd = null;
+    let planVias = [];
+    let planPois = [];
+    let planTool = "start";
+    let planHistory = [];
+    let planDraftId = "";
+    let planSavedSnapshot = null;
+    let planLeaveCallback = null;
+    let altitude = 142;
+    let following = false;
+    let followKind = "";
+    let companions = [];
+    let companionTimer = null;
+    const selectedActivityTags = new Set();
+
+    function refreshEnvPill() {
+      const st = TW.getEnvState();
+      const L = TW.getEnvLevel(st);
+      document.getElementById("envPillWrap").innerHTML =
+        `<span class="env-mini-pill" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.35);color:#fff">🌿 L${L} · A${st.A} B${st.B} C${st.C} D${st.D} E${st.E}</span>`;
+    }
+
+    function notifyAct(result, toastKey) {
+      if (!result.ok) {
+        if (result.reason === "per_hike_cap") showToast(TW.t("env_toast_cap"));
+        else if (result.reason === "quota_full") showToast(TW.t("env_toast_quota"));
+        return false;
+      }
+      showToast(TW.t(toastKey));
+      if (result.leveledUp) {
+        setTimeout(() => showToast(TW.t("env_toast_level").replace("{n}", String(result.leveledUp))), 900);
+      }
+      refreshEnvPill();
+      return true;
+    }
+
+    function fillPrivacyOptions(sel) {
+      const map = {
+        public: "app_privacy_public",
+        private: "app_privacy_private",
+        friends: "app_privacy_friends",
+        participants: "app_privacy_participants",
+      };
+      Array.from(sel.options).forEach((o) => { o.text = TW.t(map[o.value] || o.value); });
+    }
+
+    function renderActivityTagPicker() {
+      const wrap = document.getElementById("activityTagPicker");
+      if (!wrap) return;
+      const tags = TW.DEFAULT_ACTIVITY_TAGS || [];
+      const esc = (s) =>
+        String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/"/g, "&quot;");
+      wrap.innerHTML = tags
+        .map((tag) => {
+          const label = TW.getLang() === "zh" ? tag.labelZh || tag.label : tag.label || tag.labelZh;
+          const on = selectedActivityTags.has(tag.id) ? " selected" : "";
+          return `<button type="button" data-tag="${esc(tag.id)}" class="${on.trim()}">${esc(label)}</button>`;
+        })
+        .join("");
+      wrap.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.tag;
+          if (selectedActivityTags.has(id)) selectedActivityTags.delete(id);
+          else selectedActivityTags.add(id);
+          btn.classList.toggle("selected", selectedActivityTags.has(id));
+        });
+      });
+    }
+
+    function gpsStatus(s) {
+      const auto = s === "paused" && pauseReason === "auto";
+      const shortKey = s === "idle" ? "app_gps_short_ready" : s === "active" ? "app_gps_short_good" : auto ? "app_gps_short_auto_paused" : "app_gps_short_paused";
+      const fullKey = s === "idle" ? "app_gps_ready" : s === "active" ? "app_gps_good" : auto ? "app_gps_auto_paused" : "app_gps_paused";
+      document.getElementById("gpsText").textContent = TW.t(shortKey);
+      const pill = document.getElementById("gpsPill");
+      pill.title = "GPS · " + TW.t(fullKey);
+      pill.classList.toggle("auto-paused", auto);
+    }
+
+    function updateAutoPauseBanner() {
+      const banner = document.getElementById("autoPauseBanner");
+      if (!banner) return;
+      const show = state === "paused" && pauseReason === "auto";
+      banner.classList.toggle("hidden", !show);
+      if (show) banner.textContent = TW.t("app_auto_pause_banner");
+    }
+
+    function stopAutoResumeWatch() {
+      if (autoResumeTimer) {
+        clearInterval(autoResumeTimer);
+        autoResumeTimer = null;
+      }
+      moveSeconds = 0;
+    }
+
+    function startAutoResumeWatch() {
+      stopAutoResumeWatch();
+      if (!autoPauseEnabled || pauseReason !== "auto") return;
+      autoResumeTimer = setInterval(() => {
+        if (state !== "paused" || pauseReason !== "auto" || !autoPauseEnabled) {
+          stopAutoResumeWatch();
+          return;
+        }
+        // Demo: after a short wait, treat as movement and resume.
+        moveSeconds += 1;
+        if (moveSeconds >= AUTO_RESUME_MOVE_SEC + 4) {
+          stopAutoResumeWatch();
+          pauseReason = "";
+          stillSeconds = 0;
+          demoStillBurst = 0;
+          showState("active");
+          updateAutoPauseBanner();
+          if (!timer) timer = setInterval(tick, 1000);
+          showToast(TW.t("app_auto_resume_toast"));
+        }
+      }, 1000);
+    }
+
+    function i18nUI() {
+      const t = TW.t;
+      document.getElementById("backWeb").textContent = t("app_back_web");
+      document.getElementById("appNote").textContent = t("app_tracking_note");
+      gpsStatus("idle");
+      updateMapChrome();
+      document.getElementById("modeTrack").textContent = t("app_mode_track");
+      document.getElementById("modePlan").textContent = t("app_mode_plan");
+      document.getElementById("lblStart").textContent = t("app_start");
+      document.getElementById("btnMapReport").setAttribute("aria-label", t("app_report"));
+      document.getElementById("btnLayers").setAttribute("aria-label", t("app_offline_maps"));
+      document.getElementById("lblPause").textContent = t("app_pause");
+      document.getElementById("lblPhoto").textContent = t("app_photo");
+      document.getElementById("lblCleanup").textContent = t("env_act_d_short");
+      document.getElementById("lblDiscard").textContent = t("app_discard");
+      document.getElementById("lblResume").textContent = t("app_resume");
+      document.getElementById("lblSave").textContent = t("app_save");
+      document.getElementById("lblAutoPause").textContent = t("app_auto_pause");
+      document.getElementById("hintAutoPause").textContent = t("app_auto_pause_hint");
+      document.getElementById("lblOffTrack").textContent = t("app_off_track");
+      document.getElementById("hintOffTrack").textContent = t("app_off_track_hint");
+      document.getElementById("offTrackPremPill").textContent = t("app_premium");
+      updateAutoPauseBanner();
+      updateOffTrackBanner(0);
+      document.getElementById("lTime").textContent = t("app_duration");
+      document.getElementById("lDist").textContent = t("app_distance");
+      document.getElementById("lPace").textContent = t("app_avg_pace");
+      document.getElementById("lGain").textContent = t("app_elev_gain");
+      document.getElementById("lLoss").textContent = t("app_elev_loss");
+      document.getElementById("lblElevAxis").textContent = t("app_elev_axis");
+      document.getElementById("lblPaceAxis").textContent = t("app_pace_axis");
+      document.getElementById("sheetHandle").setAttribute("aria-label", t("app_drawer_more"));
+      document.getElementById("lblTitle").textContent = t("app_hike_title");
+      document.getElementById("lblPrivacy").textContent = t("app_privacy");
+      document.getElementById("lblPhotoPrivModal").textContent = t("app_photo_privacy");
+      document.getElementById("privPublic").textContent = t("app_privacy_public");
+      document.getElementById("privPrivate").textContent = t("app_privacy_private");
+      fillPrivacyOptions(document.getElementById("photoPrivModal"));
+      document.getElementById("lblActivityTags").textContent = t("app_activity_tags");
+      document.getElementById("hintActivityTags").textContent = t("app_activity_tags_hint");
+      renderActivityTagPicker();
+      document.getElementById("lblDetails").textContent = t("app_hike_details");
+      document.getElementById("hikeTitle").placeholder = t("app_title_ph");
+      document.getElementById("hikeDetails").placeholder = t("app_details_ph");
+      document.getElementById("reportTitle").textContent = t("report_modal_title");
+      document.getElementById("closeAppReport").setAttribute("aria-label", t("app_report_back"));
+      document.getElementById("reportBackBtn").setAttribute("aria-label", t("app_report_back"));
+      document.getElementById("reportBackBtn").title = t("app_report_back");
+      document.getElementById("reportLive").textContent = t("app_report_live") + " · " + t("env_act_c_short");
+      document.getElementById("reportMapHint").textContent = t("map_hint");
+      document.getElementById("lblReportPhotos").textContent = t("report_photos");
+      document.getElementById("hintReportPhotos").textContent = t("report_photos_hint");
+      document.getElementById("lblReportDate").textContent = t("date");
+      document.getElementById("lblReportTime").textContent = t("time");
+      document.getElementById("lblReportIncTitle").textContent = t("title_label");
+      document.getElementById("appReportTitle").placeholder = t("add_title");
+      document.getElementById("lblReportDesc").textContent = t("description");
+      document.getElementById("appReportDesc").placeholder = t("tell_more");
+      document.getElementById("appPickOnMap").textContent = t("pick_on_map");
+      document.getElementById("liveAddress").textContent = lang === "zh" ? "香港" : "Hong Kong";
+      document.getElementById("lblCat").textContent = t("category");
+      document.getElementById("appAddPhotos").textContent = t("add_photos");
+      document.getElementById("submitAppReport").textContent = t("confirm");
+      const cat = document.getElementById("appCat");
+      cat.options[0].text = t("cat_waste");
+      cat.options[1].text = t("cat_tree");
+      cat.options[2].text = t("cat_vandalism");
+      cat.options[3].text = t("cat_obstruction");
+      document.getElementById("lblPlanTitle").textContent = t("app_hike_title");
+      document.getElementById("lblPlanDesc").textContent = t("app_plan_details");
+      document.getElementById("lblPlanPrivacy").textContent = t("app_privacy");
+      document.getElementById("planPrivPublic").textContent = t("app_privacy_public");
+      document.getElementById("planPrivPrivate").textContent = t("app_privacy_private");
+      document.getElementById("planTitle").placeholder = t("app_title_ph");
+      document.getElementById("planDesc").placeholder = t("app_details_ph");
+      document.getElementById("btnPlanStartHere").textContent = t("app_plan_start_here");
+      document.getElementById("btnPlanEndHere").textContent = t("app_plan_end_here");
+      document.getElementById("btnPlanViaHere").textContent = t("app_plan_via_here");
+      document.getElementById("btnAddPoi").textContent = t("app_plan_poi");
+      document.getElementById("btnPlanUndo").textContent = t("app_plan_undo");
+      document.getElementById("btnPlanSaveMain").textContent = t("app_plan_save");
+      document.getElementById("planDistLbl").textContent = t("app_distance");
+      document.getElementById("planDurLbl").textContent = t("app_duration");
+      document.getElementById("planGainLbl").textContent = t("app_elev_gain");
+      document.getElementById("planHint").textContent = t("app_plan_set_start");
+      document.getElementById("planLeaveTitle").textContent = t("app_plan_leave_title");
+      document.getElementById("planLeaveBody").textContent = t("app_plan_leave_warn");
+      document.getElementById("planLeaveStay").textContent = t("app_plan_leave_stay");
+      document.getElementById("planLeaveConfirm").textContent = t("app_plan_leave_confirm");
+      document.getElementById("followBanner").textContent = t("app_track_follow_hint");
+      document.getElementById("shareTitle").textContent = t("app_live_share_title");
+      document.getElementById("shareBody").textContent = t("app_live_share_body");
+      document.getElementById("sharePremium").textContent = t("app_live_share_premium");
+      document.getElementById("shareFriendsLbl").textContent = t("app_live_share_friends");
+      document.getElementById("shareLiveHint").textContent = t("app_live_updating");
+      document.getElementById("shareOpenWeb").textContent = t("app_live_open_web");
+      document.getElementById("offlineMapsTitle").textContent = t("app_offline_maps");
+      document.getElementById("offlineMapsBody").textContent = t("app_offline_premium_body");
+      document.getElementById("offlineMapsPrem").textContent = t("app_premium");
+      document.getElementById("offlineMapsUpgrade").textContent = t("app_upgrade");
+      document.getElementById("copyShare").textContent = t("app_live_share_send");
+      document.getElementById("shareEmailHint").textContent = t("app_live_share_email_hint").replace("{email}", t("app_live_share_email"));
+      document.getElementById("shareUrl").textContent = liveShareUrl();
+      document.getElementById("shareOpenWeb").href = liveShareUrl();
+      renderShareFriends();
+      twMountAppNav("track");
+
+      document.getElementById("aTitle").textContent = t("env_start_title");
+      document.getElementById("aHint").textContent = t("env_start_hint");
+      document.getElementById("aLabel").textContent = t("env_act_a_label");
+      document.getElementById("skipA").textContent = t("env_skip");
+      document.getElementById("confirmA").textContent = t("env_continue");
+      document.getElementById("eTitle").textContent = t("env_stop_title");
+      document.getElementById("eHint").textContent = t("env_stop_hint");
+      document.getElementById("eLabel").textContent = t("env_act_e_label");
+      document.getElementById("skipE").textContent = t("env_skip");
+      document.getElementById("confirmE").textContent = t("app_save");
+      document.getElementById("bTitle").textContent = t("app_photo");
+      document.getElementById("bHint").textContent = lang === "zh" ? "新增資訊（可選）" : "Add Info (Optional)";
+      document.getElementById("ptL").textContent = t("env_photo_landscape");
+      document.getElementById("ptA").textContent = t("env_photo_animal");
+      document.getElementById("ptP").textContent = t("env_photo_plant");
+      document.getElementById("submitB").textContent = t("app_save");
+      document.getElementById("dTitle").textContent = t("env_cleanup_title");
+      document.getElementById("dHint").textContent = t("env_cleanup_hint");
+      document.getElementById("dBefore").textContent = t("env_cleanup_before");
+      document.getElementById("dAfter").textContent = t("env_cleanup_after");
+      document.getElementById("submitD").textContent = t("env_cleanup_submit");
+      document.getElementById("dBackLbl").textContent = t("env_back");
+    }
+
+    // Declare tracking state before i18nUI(). gpsStatus / banners read these
+    // during setup; declaring them later throws and skips every click handler.
+    let state = "idle";
+    let seconds = 0, dist = 0, gain = 0, loss = 0, routeIdx = 0, timer = null;
+    /** Auto-pause: stop when still, resume when moving again (demo + real-app behaviour). */
+    const AUTO_PAUSE_STILL_SEC = 10;
+    const AUTO_RESUME_MOVE_SEC = 3;
+    let autoPauseEnabled = true;
+    try {
+      const saved = localStorage.getItem("tw_auto_pause");
+      if (saved === "0") autoPauseEnabled = false;
+      if (saved === "1") autoPauseEnabled = true;
+    } catch (e) {}
+    let pauseReason = ""; // "auto" | "manual" | ""
+    let stillSeconds = 0;
+    let moveSeconds = 0;
+    let demoStillBurst = 0;
+    let autoResumeTimer = null;
+
+    /** Premium off-track alert vs planned / guide route. */
+    const OFF_TRACK_THRESHOLD_M = 50;
+    const OFF_TRACK_TOAST_COOLDOWN_MS = 18000;
+    let offTrackEnabled = false;
+    try {
+      offTrackEnabled = localStorage.getItem("tw_off_track") === "1";
+    } catch (e) {}
+    let guidePath = [];
+    let offTrackActive = false;
+    let lastOffTrackToastAt = 0;
+    let demoOffTrackBurst = 0;
+    const offTrackToggle = document.getElementById("offTrackToggle");
+    if (offTrackToggle) {
+      offTrackToggle.checked = !!(offTrackEnabled && TW.isMemberPremium && TW.isMemberPremium());
+      if (!(TW.isMemberPremium && TW.isMemberPremium())) offTrackToggle.checked = false;
+    }
+    const idleBar = document.getElementById("idleBar");
+    const activeSheet = document.getElementById("activeSheet");
+    const pauseSheet = document.getElementById("pauseSheet");
+    const planPanel = document.getElementById("planPanel");
+    const autoPauseToggle = document.getElementById("autoPauseToggle");
+    if (autoPauseToggle) autoPauseToggle.checked = autoPauseEnabled;
+
+    i18nUI();
+    refreshEnvPill();
+
+    document.getElementById("trackBack").addEventListener("click", (e) => {
+      e.preventDefault();
+      const openModal = document.querySelector(".env-modal.open");
+      if (openModal) {
+        openModal.classList.remove("open");
+        return;
+      }
+      if (reportSheet.classList.contains("open")) {
+        closeReport();
+        return;
+      }
+      if (mapMode === "plan") {
+        requestLeavePlan(() => setMapMode("track", { force: true }));
+        return;
+      }
+      location.href = "home.html";
+    });
+
+    let route = [
+      [22.348, 114.242], [22.350, 114.248], [22.353, 114.252],
+      [22.357, 114.255], [22.360, 114.258], [22.363, 114.262], [22.365, 114.268],
+    ];
+    const map = L.map("appMap", { zoomControl: false }).setView(route[0], 14);
+    TW.addMapTiles(map, { maxZoom: 18 });
+    const plannedRoute = L.polyline([[22.345, 114.24], [22.355, 114.25], [22.368, 114.27]], { color: "#f5a623", weight: 2, dashArray: "6 6", opacity: 0.7 }).addTo(map);
+    let pathLine = null;
+    let planLine = null;
+    let planMarkers = [];
+    let recordedPath = [route[0]];
+    let hikeStartedAt = null;
+    let marker = L.circleMarker(route[0], { radius: 8, color: "#fff", weight: 3, fillColor: "#0b421a", fillOpacity: 1 }).addTo(map);
+
+    function demoPathFrom(lat, lng) {
+      return [
+        [lat, lng],
+        [lat + 0.004, lng + 0.006],
+        [lat + 0.009, lng + 0.009],
+        [lat + 0.013, lng + 0.014],
+        [lat + 0.017, lng + 0.019],
+        [lat + 0.021, lng + 0.024],
+        [lat + 0.025, lng + 0.028],
+      ];
+    }
+
+    function applyFollowPath(path) {
+      if (!path || path.length < 2) return;
+      route = path.map((p) => [Number(p[0]), Number(p[1])]);
+      recordedPath = [route[0]];
+      routeIdx = 0;
+      marker.setLatLng(route[0]);
+      guidePath = route.map((p) => [p[0], p[1]]);
+      plannedRoute.setLatLngs(guidePath);
+      const bounds = L.latLngBounds(route);
+      map.fitBounds(bounds.pad(0.15));
+      setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    function followHintKey(kind) {
+      if (kind === "group") return "app_track_follow_group";
+      if (kind === "plan") return "app_track_follow_plan";
+      return "app_track_follow_route";
+    }
+
+    function startCompanionMotion() {
+      if (companionTimer || !companions.length) return;
+      companionTimer = setInterval(() => {
+        companions.forEach((c, i) => {
+          c.phase += 1;
+          const step = Math.floor(c.phase / (7 + i * 2));
+          const idx = Math.min(route.length - 1, c.startIdx + step);
+          const p = route[idx];
+          c.marker.setLatLng([p[0] + c.wobble[0], p[1] + c.wobble[1]]);
+        });
+      }, 1000);
+    }
+
+    function enableFollow(kind, opts) {
+      opts = opts || {};
+      followKind = kind || "route";
+      following = true;
+      const banner = document.getElementById("followBanner");
+      banner.textContent = TW.t(followHintKey(followKind));
+      banner.classList.add("show");
+      if (opts.path) applyFollowPath(opts.path);
+      if (opts.title) document.getElementById("hikeTitle").value = opts.title;
+      if (followKind === "group") {
+        const people = [
+          { name: "AC", color: "#e07a3d", startIdx: 1, wobble: [0.0012, -0.0008] },
+          { name: "SW", color: "#3d7ae0", startIdx: 2, wobble: [-0.001, 0.0011] },
+          { name: "JL", color: "#c43de0", startIdx: 0, wobble: [0.0006, 0.0014] },
+          { name: "MK", color: "#d4a017", startIdx: 3, wobble: [-0.0013, -0.0005] },
+        ];
+        companions = people.map((p) => {
+          const base = route[Math.min(p.startIdx, route.length - 1)];
+          const marker = L.circleMarker([base[0] + p.wobble[0], base[1] + p.wobble[1]], {
+            radius: 8, color: "#fff", weight: 2, fillColor: p.color, fillOpacity: 1,
+          }).bindTooltip(p.name, { permanent: true, direction: "top", className: "follow-name", offset: [0, -8] }).addTo(map);
+          return Object.assign({ marker: marker, phase: 0 }, p);
+        });
+        startCompanionMotion();
+      }
+    }
+
+    function updateMapChrome() {
+      const planning = mapMode === "plan";
+      const reportOpen = document.getElementById("reportSheet").classList.contains("open");
+      document.getElementById("gpsPill").style.display = planning ? "none" : "";
+      document.getElementById("btnMapReport").style.display = planning ? "none" : "";
+      document.getElementById("btnLiveShare").style.display = planning ? "none" : "";
+      const stack = document.getElementById("mapToolsStack");
+      stack.style.display = reportOpen ? "none" : "flex";
+    }
+
+    function planFormSnapshot() {
+      return JSON.stringify({
+        path: planSpine().map((ll) => [ll.lat, ll.lng]),
+        pois: planPois.map((p) => [p.latlng.lat, p.latlng.lng]),
+        name: document.getElementById("planTitle").value.trim(),
+        notes: document.getElementById("planDesc").value.trim(),
+        privacy: (document.querySelector('input[name="planPrivacy"]:checked') || {}).value || "private",
+      });
+    }
+
+    function markPlanSaved() {
+      planSavedSnapshot = planFormSnapshot();
+    }
+
+    function planHasUnsavedChanges() {
+      if (mapMode !== "plan") return false;
+      if (!planStart && !planEnd && !planVias.length && !planPois.length) return false;
+      if (!planSavedSnapshot) return !!(planStart || planEnd || planVias.length || planPois.length);
+      return planFormSnapshot() !== planSavedSnapshot;
+    }
+
+    function requestLeavePlan(onConfirm) {
+      if (!planHasUnsavedChanges()) {
+        onConfirm();
+        return;
+      }
+      planLeaveCallback = onConfirm;
+      document.getElementById("modalPlanLeave").classList.add("open");
+    }
+
+    function showState(s) {
+      state = s;
+      idleBar.classList.toggle("hidden", s !== "idle" || mapMode === "plan");
+      activeSheet.classList.toggle("hidden", s !== "active");
+      pauseSheet.classList.toggle("hidden", s !== "paused");
+      gpsStatus(s);
+      updateAutoPauseBanner();
+      updateMapChrome();
+    }
+
+    function setDrawer(open) {
+      drawerOpen = open;
+      activeSheet.classList.toggle("expanded", open);
+      if (open) activeSheet.classList.remove("hint-drawer");
+      document.getElementById("sheetHandle").setAttribute("aria-label", TW.t(open ? "app_drawer_less" : "app_drawer_more"));
+    }
+
+    function fmtTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return h + ":" + m + ":" + s;
+    }
+    function paceStr() {
+      if (dist < 0.1) return "— /km";
+      const minPerKm = seconds / 60 / dist;
+      const m = Math.floor(minPerKm);
+      const s = Math.round((minPerKm - m) * 60);
+      return m + ":" + String(s).padStart(2, "0") + " /km";
+    }
+
+    function haversineM(a, b) {
+      const toRad = Math.PI / 180;
+      const R = 6371000;
+      const dLat = (b[0] - a[0]) * toRad;
+      const dLng = (b[1] - a[1]) * toRad;
+      const lat1 = a[0] * toRad;
+      const lat2 = b[0] * toRad;
+      const h =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    function distPointToSegmentM(p, a, b) {
+      const toRad = Math.PI / 180;
+      const latScale = 111320;
+      const lngScale = 111320 * Math.cos(p[0] * toRad);
+      const px = (p[1] - a[1]) * lngScale;
+      const py = (p[0] - a[0]) * latScale;
+      const bx = (b[1] - a[1]) * lngScale;
+      const by = (b[0] - a[0]) * latScale;
+      const len2 = bx * bx + by * by;
+      if (len2 < 1e-6) return haversineM(p, a);
+      let t = (px * bx + py * by) / len2;
+      t = Math.max(0, Math.min(1, t));
+      const closest = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return haversineM(p, closest);
+    }
+
+    function distToGuideM(latlng) {
+      const path = guidePath && guidePath.length ? guidePath : null;
+      if (!path || path.length < 2 || !latlng) return 0;
+      const p = [latlng.lat, latlng.lng];
+      let min = Infinity;
+      for (let i = 0; i < path.length - 1; i++) {
+        min = Math.min(min, distPointToSegmentM(p, path[i], path[i + 1]));
+      }
+      return min;
+    }
+
+    function setGuideFromCurrentPlan() {
+      const spine = typeof planSpine === "function" ? planSpine() : [];
+      if (spine && spine.length >= 2) {
+        guidePath = spine.map((ll) => [ll.lat, ll.lng]);
+      } else {
+        // No drawn plan: use the active track corridor as the guide (on-track until you drift).
+        guidePath = route.map((p) => [p[0], p[1]]);
+      }
+      if (guidePath.length >= 2) plannedRoute.setLatLngs(guidePath);
+    }
+
+    function updateOffTrackBanner(meters) {
+      const banner = document.getElementById("offTrackBanner");
+      if (!banner) return;
+      const show = !!(offTrackEnabled && offTrackActive && state === "active");
+      banner.classList.toggle("hidden", !show);
+      if (show) {
+        banner.textContent = TW.t("app_off_track_banner").replace("{m}", String(Math.round(meters || 0)));
+      }
+    }
+
+    function checkOffTrack(pos) {
+      if (!offTrackEnabled || state !== "active") {
+        offTrackActive = false;
+        updateOffTrackBanner(0);
+        return;
+      }
+      if (!(TW.isMemberPremium && TW.isMemberPremium())) {
+        offTrackEnabled = false;
+        if (offTrackToggle) offTrackToggle.checked = false;
+        offTrackActive = false;
+        updateOffTrackBanner(0);
+        return;
+      }
+      const meters = distToGuideM(pos);
+      const was = offTrackActive;
+      offTrackActive = meters > OFF_TRACK_THRESHOLD_M;
+      updateOffTrackBanner(meters);
+      if (offTrackActive && (!was || Date.now() - lastOffTrackToastAt > OFF_TRACK_TOAST_COOLDOWN_MS)) {
+        lastOffTrackToastAt = Date.now();
+        showToast(TW.t("app_off_track_toast").replace("{m}", String(Math.round(meters))));
+      }
+    }
+
+    function tick() {
+      seconds += 1;
+
+      // Demo movement sensor: short still bursts so auto-pause can be tried.
+      let moving = true;
+      if (autoPauseEnabled && state === "active") {
+        if (demoStillBurst > 0) {
+          moving = false;
+          demoStillBurst -= 1;
+        } else if (seconds >= 20 && seconds % 55 === 0) {
+          demoStillBurst = AUTO_PAUSE_STILL_SEC + 2;
+          moving = false;
+        }
+      }
+
+      if (!moving) {
+        stillSeconds += 1;
+      } else {
+        stillSeconds = 0;
+        dist += 0.012 + Math.random() * 0.008;
+        const elevDelta = (Math.random() - 0.45) * 8;
+        if (elevDelta > 0) gain += elevDelta; else loss += -elevDelta;
+        altitude = Math.max(20, Math.round(altitude + elevDelta * 0.4));
+        if (routeIdx < route.length - 1 && seconds % 8 === 0) {
+          routeIdx++;
+          recordedPath = route.slice(0, routeIdx + 1);
+          if (pathLine) map.removeLayer(pathLine);
+          pathLine = L.polyline(recordedPath, { color: "#2563eb", weight: 5 }).addTo(map);
+          let pos = route[routeIdx];
+          // Demo: briefly drift off the guide corridor so Premium off-track can fire.
+          if (offTrackEnabled && TW.isMemberPremium && TW.isMemberPremium()) {
+            if (demoOffTrackBurst > 0) {
+              demoOffTrackBurst -= 1;
+              pos = [pos[0] + 0.00085, pos[1] - 0.00055];
+            } else if (seconds >= 32 && seconds % 70 < 2) {
+              demoOffTrackBurst = 10;
+              pos = [pos[0] + 0.00085, pos[1] - 0.00055];
+            }
+          }
+          marker.setLatLng(pos);
+          map.panTo(pos);
+        }
+      }
+
+      const tStr = fmtTime(seconds);
+      const dStr = dist.toFixed(2) + " km";
+      const aStr = altitude + " m";
+      const gStr = Math.round(gain) + " m";
+      document.getElementById("mTime").textContent = tStr;
+      document.getElementById("mDist").textContent = dStr;
+      document.getElementById("mAltCompact").textContent = aStr;
+      document.getElementById("mTimeOpen").textContent = tStr;
+      document.getElementById("mDistOpen").textContent = dStr;
+      document.getElementById("mAltOpen").textContent = aStr;
+      document.getElementById("mGain").textContent = gStr;
+      document.getElementById("mLoss").textContent = Math.round(loss) + " m";
+      document.getElementById("mPace").textContent = paceStr();
+      document.getElementById("mAlt").textContent = aStr;
+      if (liveSharing && seconds % 3 === 0) persistLiveSession();
+
+      if (state === "active") checkOffTrack(marker.getLatLng());
+
+      if (autoPauseEnabled && state === "active" && stillSeconds >= AUTO_PAUSE_STILL_SEC) {
+        pauseReason = "auto";
+        doPause();
+        startAutoResumeWatch();
+        showToast(TW.t("app_auto_pause_toast"));
+        return;
+      }
+    }
+
+    function beginTracking() {
+      hikeStarted = true;
+      hikeStartedAt = new Date().toISOString();
+      fieldStops = [];
+      recordedPath = [route[0]];
+      pauseReason = "";
+      stillSeconds = 0;
+      moveSeconds = 0;
+      demoStillBurst = 0;
+      demoOffTrackBurst = 0;
+      offTrackActive = false;
+      lastOffTrackToastAt = 0;
+      setGuideFromCurrentPlan();
+      stopAutoResumeWatch();
+      selectedActivityTags.clear();
+      renderActivityTagPicker();
+      setDrawer(false);
+      showState("active");
+      updateOffTrackBanner(0);
+      activeSheet.classList.add("hint-drawer");
+      clearTimeout(window._twDrawerHint);
+      window._twDrawerHint = setTimeout(() => activeSheet.classList.remove("hint-drawer"), 8000);
+      if (!timer) timer = setInterval(tick, 1000);
+      if (!pathLine) pathLine = L.polyline([route[0]], { color: "#2563eb", weight: 5 }).addTo(map);
+      showToast(TW.t("app_tracking_started"));
+    }
+
+    function finishSave() {
+      clearInterval(timer); timer = null;
+      stopAutoResumeWatch();
+      pauseReason = "";
+      const titleInput = document.getElementById("hikeTitle").value.trim();
+      const privacy = (document.querySelector('input[name="privacy"]:checked') || {}).value || "public";
+      const photoPriv = document.getElementById("photoPrivModal").value;
+      const notes = document.getElementById("hikeDetails").value.trim();
+      const saved = TW.saveHike({
+        id: hikeId,
+        title: titleInput || TW.t("hikes_untitled"),
+        titleZh: titleInput || TW.t("hikes_untitled"),
+        seconds,
+        distanceKm: dist,
+        elevGain: gain,
+        elevLoss: loss,
+        calories: TW.estimateCalories(seconds, dist, gain),
+        pace: paceStr(),
+        privacy,
+        photoPrivacy: photoPriv,
+        notes,
+        activityTags: Array.from(selectedActivityTags),
+        path: recordedPath.length > 1 ? recordedPath : route.slice(0, Math.max(2, routeIdx + 1)),
+        photos: fieldStops.map((s) => s.photo).filter(Boolean),
+        pois: fieldStops.slice(),
+        cmsJobId: new URLSearchParams(location.search).get("cmsJob") || "",
+        startedAt: hikeStartedAt || new Date().toISOString(),
+        endedAt: new Date().toISOString(),
+      });
+      showToast(TW.t("toast_saved") + " · " + TW.t("app_privacy_" + privacy));
+      setTimeout(() => (location.href = "hike-detail.html?id=" + encodeURIComponent(saved.id)), 800);
+    }
+
+    function setMapMode(mode, opts) {
+      opts = opts || {};
+      if (mode === "report") {
+        openReport();
+        return;
+      }
+      if (mode === mapMode && !opts.force) return;
+      if (mapMode === "plan" && mode === "track" && !opts.force) {
+        requestLeavePlan(() => setMapMode("track", { force: true }));
+        return;
+      }
+      mapMode = mode;
+      document.querySelectorAll("#modeToggle button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      document.querySelector(".phone-screen").classList.toggle("plan-mode", mode === "plan");
+      planPanel.classList.toggle("show", mode === "plan");
+      closeReport(false);
+      updateMapChrome();
+      setTimeout(() => map.invalidateSize(), 80);
+      if (mode === "plan") {
+        setTimeout(() => map.invalidateSize(), 320);
+        if (state !== "active" && state !== "paused") {
+          idleBar.classList.add("hidden");
+          activeSheet.classList.add("hidden");
+          pauseSheet.classList.add("hidden");
+        }
+        if (!document.getElementById("planHint").textContent || document.getElementById("planHint").textContent === "—") {
+          document.getElementById("planHint").textContent = TW.t("app_plan_set_start");
+        }
+      } else {
+        showState(state === "active" || state === "paused" ? state : "idle");
+      }
+    }
+
+    document.getElementById("modeToggle").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      const target = btn.dataset.mode;
+      if (target === "plan" && (state === "active" || state === "paused")) {
+        setMapMode("plan");
+        return;
+      }
+      if (target === "track" && (state === "active" || state === "paused")) {
+        if (mapMode === "plan") setMapMode("track", { force: true });
+        return;
+      }
+      setMapMode(target);
+    });
+
+    document.getElementById("planBack").addEventListener("click", () => {
+      requestLeavePlan(() => setMapMode("track", { force: true }));
+    });
+    document.getElementById("planLeaveStay").addEventListener("click", () => {
+      document.getElementById("modalPlanLeave").classList.remove("open");
+      planLeaveCallback = null;
+    });
+    document.getElementById("planLeaveConfirm").addEventListener("click", () => {
+      document.getElementById("modalPlanLeave").classList.remove("open");
+      const cb = planLeaveCallback;
+      planLeaveCallback = null;
+      if (cb) cb();
+    });
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById(btn.dataset.closeModal);
+        if (el) el.classList.remove("open");
+      });
+    });
+    document.getElementById("btnLayers").addEventListener("click", () => {
+      document.getElementById("offlineMapsSheet").classList.add("open");
+    });
+
+    function planIcon(type, label) {
+      return L.divIcon({
+        className: "marker-label",
+        html: '<div class="mk mk-' + type + '">' + label + "</div>",
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+    }
+
+    function planSpine() {
+      const pts = [];
+      if (planStart) pts.push(planStart);
+      planVias.forEach((v) => pts.push(v.latlng));
+      if (planEnd) pts.push(planEnd);
+      return pts;
+    }
+
+    function refreshPlanLine() {
+      const pts = planSpine();
+      if (planLine) {
+        map.removeLayer(planLine);
+        planLine = null;
+      }
+      if (pts.length >= 2) {
+        planLine = L.polyline(pts, { color: "#2563eb", weight: 4 }).addTo(map);
+      }
+      const km = TW.pathDistanceKm(pts.map((ll) => [ll.lat, ll.lng]));
+      const gainEst = (TW.estimateElevFallback(km) || {}).gain || 0;
+      const hrs = TW.estimateDurationHours(km, gainEst);
+      document.getElementById("planDist").textContent = km ? km.toFixed(2) + " km" : "—";
+      document.getElementById("planDur").textContent = hrs ? TW.formatHours(hrs) : "—";
+      document.getElementById("planGain").textContent = km ? Math.round(gainEst) + " m" : "—";
+    }
+
+    function setPlanTool(tool) {
+      planTool = tool;
+      document.querySelectorAll("#planTools button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tool === tool);
+      });
+      const hintKey = {
+        start: "app_plan_set_start",
+        end: "app_plan_set_end",
+        via: "app_plan_set_via",
+        poi: "app_plan_set_poi",
+      }[tool] || "app_plan_set_start";
+      document.getElementById("planHint").textContent = TW.t(hintKey);
+    }
+
+    function bindDrag(marker, onMove) {
+      marker.on("drag", () => {
+        onMove(marker.getLatLng());
+        refreshPlanLine();
+      });
+      marker.on("dragend", () => {
+        onMove(marker.getLatLng());
+        refreshPlanLine();
+      });
+    }
+
+    function placeStart(ll, fromUndo) {
+      if (planStart && planStart._marker) map.removeLayer(planStart._marker);
+      const marker = L.marker(ll, { icon: planIcon("start", "A"), draggable: true }).addTo(map);
+      planStart = ll;
+      planStart._marker = marker;
+      bindDrag(marker, (pos) => {
+        planStart = pos;
+        planStart._marker = marker;
+      });
+      if (!fromUndo) planHistory.push({ type: "start" });
+      if (!fromUndo && !planEnd) setPlanTool("end");
+      refreshPlanLine();
+    }
+
+    function placeEnd(ll, fromUndo) {
+      if (planEnd && planEnd._marker) map.removeLayer(planEnd._marker);
+      const marker = L.marker(ll, { icon: planIcon("end", "B"), draggable: true }).addTo(map);
+      planEnd = ll;
+      planEnd._marker = marker;
+      bindDrag(marker, (pos) => {
+        planEnd = pos;
+        planEnd._marker = marker;
+      });
+      if (!fromUndo) planHistory.push({ type: "end" });
+      if (!fromUndo) setPlanTool("via");
+      refreshPlanLine();
+    }
+
+    function placeVia(ll, fromUndo) {
+      const idx = planVias.length;
+      const marker = L.marker(ll, { icon: planIcon("via", "v" + (idx + 1)), draggable: true }).addTo(map);
+      const item = { latlng: ll, marker: marker };
+      planVias.push(item);
+      bindDrag(marker, (pos) => { item.latlng = pos; });
+      if (!fromUndo) planHistory.push({ type: "via" });
+      refreshPlanLine();
+    }
+
+    function placePoi(ll, fromUndo) {
+      const idx = planPois.length;
+      const marker = L.marker(ll, { icon: planIcon("poi", "P" + (idx + 1)), draggable: true }).addTo(map);
+      const item = { latlng: ll, marker: marker };
+      planPois.push(item);
+      bindDrag(marker, (pos) => { item.latlng = pos; });
+      if (!fromUndo) planHistory.push({ type: "poi" });
+      refreshPlanLine();
+    }
+
+    function relabelVias() {
+      planVias.forEach((v, i) => {
+        v.marker.setIcon(planIcon("via", "v" + (i + 1)));
+      });
+    }
+
+    document.getElementById("planTools").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tool]");
+      if (!btn) return;
+      setPlanTool(btn.dataset.tool);
+    });
+
+    map.on("click", (e) => {
+      if (mapMode !== "plan") return;
+      if (planTool === "start") placeStart(e.latlng);
+      else if (planTool === "end") placeEnd(e.latlng);
+      else if (planTool === "via") placeVia(e.latlng);
+      else if (planTool === "poi") placePoi(e.latlng);
+    });
+
+    document.getElementById("btnPlanUndo").addEventListener("click", () => {
+      const last = planHistory.pop();
+      if (!last) return;
+      if (last.type === "start" && planStart && planStart._marker) {
+        map.removeLayer(planStart._marker);
+        planStart = null;
+        setPlanTool("start");
+      } else if (last.type === "end" && planEnd && planEnd._marker) {
+        map.removeLayer(planEnd._marker);
+        planEnd = null;
+        setPlanTool("end");
+      } else if (last.type === "via" && planVias.length) {
+        const v = planVias.pop();
+        map.removeLayer(v.marker);
+        relabelVias();
+      } else if (last.type === "poi" && planPois.length) {
+        const p = planPois.pop();
+        map.removeLayer(p.marker);
+      }
+      refreshPlanLine();
+    });
+
+    function currentPlanDraftPayload() {
+      const path = planSpine().map((ll) => [ll.lat, ll.lng]);
+      const title = document.getElementById("planTitle").value.trim();
+      const notes = document.getElementById("planDesc").value.trim();
+      const privacy = (document.querySelector('input[name="planPrivacy"]:checked') || {}).value || "private";
+      const fallback = lang === "zh" ? "我的規劃路線" : "My planned route";
+      return {
+        id: planDraftId || ("draft_" + Date.now()),
+        name: title || fallback,
+        nameZh: title || "我的規劃路線",
+        notes: notes,
+        path: path,
+        start: planStart ? [planStart.lat, planStart.lng] : null,
+        end: planEnd ? [planEnd.lat, planEnd.lng] : null,
+        vias: planVias.map((v) => [v.latlng.lat, v.latlng.lng]),
+        pois: planPois.map((p) => [p.latlng.lat, p.latlng.lng]),
+        privacy: privacy,
+      };
+    }
+
+    function persistPlanDraft() {
+      if (!planStart || !planEnd) {
+        showToast(TW.t("app_plan_need_ends"));
+        return null;
+      }
+      const draft = currentPlanDraftPayload();
+      planDraftId = draft.id;
+      TW.saveRouteDraft(draft);
+      TW.setActiveDraftId(draft.id);
+      markPlanSaved();
+      return draft;
+    }
+
+    document.getElementById("btnPlanSaveMain").addEventListener("click", () => {
+      const draft = persistPlanDraft();
+      if (!draft) return;
+      showToast(TW.t("app_plan_saved"));
+      setTimeout(() => {
+        location.href = "plan-detail.html?id=" + encodeURIComponent(draft.id);
+      }, 600);
+    });
+
+    function loadPlanDraft(id) {
+      const d = TW.getRouteDraft(id);
+      if (!d) return;
+      planDraftId = d.id;
+      document.getElementById("planTitle").value = d.name && d.name !== "My planned route" && d.name !== "我的規劃路線" ? d.name : "";
+      document.getElementById("planDesc").value = d.notes || d.description || "";
+      const priv = d.privacy || "private";
+      document.querySelectorAll('input[name="planPrivacy"]').forEach((el) => {
+        el.checked = el.value === priv;
+      });
+      const path = d.path || [];
+      if (d.start) placeStart(L.latLng(d.start[0], d.start[1]), true);
+      else if (path[0]) placeStart(L.latLng(path[0][0], path[0][1]), true);
+      (d.vias || (path.length > 2 ? path.slice(1, -1) : [])).forEach((p) => {
+        placeVia(L.latLng(p[0], p[1]), true);
+      });
+      if (d.end) placeEnd(L.latLng(d.end[0], d.end[1]), true);
+      else if (path.length > 1) placeEnd(L.latLng(path[path.length - 1][0], path[path.length - 1][1]), true);
+      (d.pois || []).forEach((p) => placePoi(L.latLng(p[0], p[1]), true));
+      planHistory = [];
+      setPlanTool("via");
+      document.getElementById("planHint").textContent = TW.t("app_plan_edit_hint");
+      markPlanSaved();
+    }
+
+    function doPause() {
+      clearInterval(timer); timer = null;
+      document.getElementById("pTime").textContent = fmtTime(seconds);
+      document.getElementById("pDist").textContent = dist.toFixed(2) + " km";
+      document.getElementById("pAlt").textContent = altitude + " m";
+      document.getElementById("pPace").textContent = paceStr();
+      document.getElementById("pGain").textContent = Math.round(gain) + " m";
+      document.getElementById("pLoss").textContent = Math.round(loss) + " m";
+      offTrackActive = false;
+      updateOffTrackBanner(0);
+      showState("paused");
+    }
+
+    if (autoPauseToggle) {
+      autoPauseToggle.addEventListener("change", () => {
+        autoPauseEnabled = !!autoPauseToggle.checked;
+        try {
+          localStorage.setItem("tw_auto_pause", autoPauseEnabled ? "1" : "0");
+        } catch (e) {}
+        if (!autoPauseEnabled) stopAutoResumeWatch();
+        showToast(TW.t(autoPauseEnabled ? "app_auto_pause_on" : "app_auto_pause_off"));
+      });
+    }
+
+    if (offTrackToggle) {
+      offTrackToggle.addEventListener("change", () => {
+        if (offTrackToggle.checked && !(TW.isMemberPremium && TW.isMemberPremium())) {
+          offTrackToggle.checked = false;
+          offTrackEnabled = false;
+          showToast(TW.t("app_off_track_premium"));
+          setTimeout(() => {
+            location.href = "premium.html";
+          }, 700);
+          return;
+        }
+        offTrackEnabled = !!offTrackToggle.checked;
+        try {
+          localStorage.setItem("tw_off_track", offTrackEnabled ? "1" : "0");
+        } catch (e) {}
+        if (!offTrackEnabled) {
+          offTrackActive = false;
+          updateOffTrackBanner(0);
+        } else {
+          setGuideFromCurrentPlan();
+        }
+        showToast(TW.t(offTrackEnabled ? "app_off_track_on" : "app_off_track_off"));
+      });
+    }
+
+    document.getElementById("btnStart").addEventListener("click", () => {
+      if (mapMode === "plan") {
+        showToast(lang === "zh" ? "請先儲存或離開規劃" : "Save or leave planning first");
+        return;
+      }
+      beginTracking();
+    });
+    document.getElementById("confirmA").addEventListener("click", () => {
+      document.getElementById("modalA").classList.remove("open");
+      if (document.getElementById("checkA").checked) notifyAct(TW.recordEnvAct("A", { hikeId }), "env_toast_a");
+      beginTracking();
+    });
+    document.getElementById("skipA").addEventListener("click", () => {
+      document.getElementById("modalA").classList.remove("open");
+      beginTracking();
+    });
+
+    document.getElementById("btnPause").addEventListener("click", () => {
+      pauseReason = "manual";
+      stopAutoResumeWatch();
+      doPause();
+    });
+    document.getElementById("sheetHandle").addEventListener("click", () => setDrawer(!drawerOpen));
+
+    document.getElementById("btnResume").addEventListener("click", () => {
+      stopAutoResumeWatch();
+      pauseReason = "";
+      stillSeconds = 0;
+      demoStillBurst = 0;
+      showState("active");
+      if (!timer) timer = setInterval(tick, 1000);
+    });
+    document.getElementById("btnDiscard").addEventListener("click", () => {
+      clearInterval(timer); timer = null;
+      stopAutoResumeWatch();
+      seconds = dist = gain = loss = routeIdx = 0;
+      altitude = 142;
+      hikeStarted = false;
+      fieldStops = [];
+      pauseReason = "";
+      stillSeconds = 0;
+      demoStillBurst = 0;
+      selectedActivityTags.clear();
+      renderActivityTagPicker();
+      if (pathLine) { map.removeLayer(pathLine); pathLine = null; }
+      marker.setLatLng(route[0]);
+      showState("idle");
+      showToast(lang === "zh" ? "已捨棄行程" : "Hike discarded");
+    });
+    document.getElementById("btnSave").addEventListener("click", () => {
+      finishSave();
+    });
+    document.getElementById("confirmE").addEventListener("click", () => {
+      document.getElementById("modalE").classList.remove("open");
+      if (document.getElementById("checkE").checked) notifyAct(TW.recordEnvAct("E", { hikeId }), "env_toast_e");
+      finishSave();
+    });
+    document.getElementById("skipE").addEventListener("click", () => {
+      document.getElementById("modalE").classList.remove("open");
+      finishSave();
+    });
+
+    document.getElementById("btnPhoto").addEventListener("click", () => {
+      if (state !== "active") {
+        showToast(lang === "zh" ? "請在追蹤中拍攝" : "Take photos during active tracking");
+        return;
+      }
+      document.getElementById("modalB").classList.add("open");
+    });
+    document.querySelectorAll(".photo-type-grid button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".photo-type-grid button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        photoType = btn.dataset.ptype;
+      });
+    });
+    document.getElementById("closeB").addEventListener("click", () => document.getElementById("modalB").classList.remove("open"));
+    document.getElementById("submitB").addEventListener("click", () => {
+      const pos = marker.getLatLng();
+      const photo = fieldPhotoSamples[fieldStops.length % fieldPhotoSamples.length];
+      fieldStops.push({
+        lat: pos.lat,
+        lng: pos.lng,
+        note: photoType === "landscape" ? "Field photo" : "Field photo · " + photoType,
+        photo: photo,
+        kind: "photo",
+      });
+      const result = TW.recordEnvAct("B", {
+        hikeId, duringTrack: state === "active", photoType: "nature_" + photoType, note: photoType,
+      });
+      document.getElementById("modalB").classList.remove("open");
+      notifyAct(result, "env_toast_b");
+    });
+
+    function updateCleanupSubmit() {
+      document.getElementById("submitD").disabled = !(cleanupBefore || cleanupAfter);
+    }
+    document.getElementById("btnCleanup").addEventListener("click", () => {
+      cleanupBefore = cleanupAfter = false;
+      document.getElementById("slotBefore").classList.remove("filled");
+      document.getElementById("slotAfter").classList.remove("filled");
+      updateCleanupSubmit();
+      document.getElementById("modalD").classList.add("open");
+    });
+    document.getElementById("slotBefore").addEventListener("click", () => {
+      cleanupBefore = true; document.getElementById("slotBefore").classList.add("filled"); updateCleanupSubmit();
+    });
+    document.getElementById("slotAfter").addEventListener("click", () => {
+      cleanupAfter = true; document.getElementById("slotAfter").classList.add("filled"); updateCleanupSubmit();
+    });
+    document.getElementById("closeD").addEventListener("click", () => document.getElementById("modalD").classList.remove("open"));
+    document.getElementById("backD").addEventListener("click", () => document.getElementById("modalD").classList.remove("open"));
+    document.getElementById("submitD").addEventListener("click", () => {
+      const n = (cleanupBefore ? 1 : 0) + (cleanupAfter ? 1 : 0);
+      const pos = marker.getLatLng();
+      if (cleanupBefore) {
+        fieldStops.push({ lat: pos.lat, lng: pos.lng, note: "Cleanup — before", photo: fieldPhotoSamples[0], kind: "photo" });
+      }
+      if (cleanupAfter) {
+        fieldStops.push({ lat: pos.lat, lng: pos.lng, note: "Cleanup — after", photo: fieldPhotoSamples[1], kind: "photo" });
+      }
+      const result = TW.recordEnvAct("D", { hikeId, photoCount: n, photoType: "cleanup", note: (cleanupBefore ? "before" : "") + (cleanupAfter ? "+after" : "") });
+      document.getElementById("modalD").classList.remove("open");
+      notifyAct(result, "env_toast_d");
+    });
+
+    document.getElementById("btnLocate").addEventListener("click", () => {
+      map.setView(route[Math.min(routeIdx, route.length - 1)], 14);
+    });
+
+    document.getElementById("btnLiveShare").addEventListener("click", () => {
+      persistLiveSession();
+      const url = liveShareUrl();
+      document.getElementById("shareUrl").textContent = url;
+      document.getElementById("shareOpenWeb").href = url;
+      renderShareFriends();
+      document.getElementById("modalShare").classList.add("open");
+    });
+    document.getElementById("closeShare").addEventListener("click", () => document.getElementById("modalShare").classList.remove("open"));
+    document.getElementById("shareFriends").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-friend-name]");
+      if (!btn) return;
+      liveSharing = true;
+      persistLiveSession();
+      const url = liveShareUrl();
+      document.getElementById("shareUrl").textContent = url;
+      document.getElementById("shareOpenWeb").href = url;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast(TW.t("app_live_share_friend_sent").replace("{name}", btn.dataset.friendName || ""));
+    });
+    document.getElementById("copyShare").addEventListener("click", () => {
+      liveSharing = true;
+      persistLiveSession();
+      const url = document.getElementById("shareUrl").textContent || liveShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      document.getElementById("modalShare").classList.remove("open");
+      showToast(TW.t("app_live_share_sent").replace("{email}", TW.t("app_live_share_email")));
+    });
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function nowDateStr() {
+      const d = new Date();
+      return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear();
+    }
+    function nowTimeStr() {
+      const d = new Date();
+      return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+    }
+
+    let reportMap, reportMarker;
+    const reportSheet = document.getElementById("reportSheet");
+    function openReport() {
+      const pos = marker.getLatLng();
+      document.getElementById("liveCoords").textContent = "📍 " + pos.lat.toFixed(6) + ", " + pos.lng.toFixed(6);
+      if (!document.getElementById("appReportDate").value) document.getElementById("appReportDate").value = nowDateStr();
+      if (!document.getElementById("appReportTime").value) document.getElementById("appReportTime").value = nowTimeStr();
+      reportSheet.classList.add("open");
+      document.querySelector(".phone-screen").classList.add("report-open");
+      updateMapChrome();
+      setTimeout(() => {
+        if (!reportMap) {
+          reportMap = L.map("reportMiniMap", { zoomControl: false }).setView(pos, 15);
+          TW.addMapTiles(reportMap, { maxZoom: 18 });
+          reportMarker = L.marker(pos, { draggable: true }).addTo(reportMap);
+          reportMarker.on("dragend", () => {
+            const p = reportMarker.getLatLng();
+            document.getElementById("liveCoords").textContent = "📍 " + p.lat.toFixed(6) + ", " + p.lng.toFixed(6);
+          });
+          reportMap.on("click", (e) => {
+            reportMarker.setLatLng(e.latlng);
+            document.getElementById("liveCoords").textContent = "📍 " + e.latlng.lat.toFixed(6) + ", " + e.latlng.lng.toFixed(6);
+          });
+        } else {
+          reportMap.setView(pos, 15);
+          reportMarker.setLatLng(pos);
+          reportMap.invalidateSize();
+        }
+        reportMap.invalidateSize();
+      }, 60);
+    }
+    function closeReport(restoreTrackMode) {
+      if (restoreTrackMode !== false && mapMode === "report") mapMode = "track";
+      reportSheet.classList.remove("open");
+      document.querySelector(".phone-screen").classList.remove("report-open");
+      updateMapChrome();
+      if (mapMode === "track") {
+        showState(state === "active" || state === "paused" ? state : "idle");
+      }
+    }
+    document.getElementById("btnMapReport").addEventListener("click", openReport);
+    document.getElementById("appPickOnMap").addEventListener("click", () => {
+      const el = document.getElementById("reportMiniMap");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    document.getElementById("closeAppReport").addEventListener("click", closeReport);
+    document.getElementById("reportBackBtn").addEventListener("click", closeReport);
+    document.getElementById("submitAppReport").addEventListener("click", () => {
+      const pos = reportMarker ? reportMarker.getLatLng() : marker.getLatLng();
+      const title = document.getElementById("appReportTitle").value.trim();
+      const desc = document.getElementById("appReportDesc").value.trim();
+      if (typeof CMS !== "undefined" && CMS.submitIncident) {
+        CMS.submitIncident({
+          title: title || TW.t("report_modal_title"),
+          desc: desc,
+          category: document.getElementById("appCat").value,
+          date: document.getElementById("appReportDate").value + " " + document.getElementById("appReportTime").value,
+          lat: pos.lat,
+          lng: pos.lng,
+          coords: pos.lat.toFixed(6) + ", " + pos.lng.toFixed(6),
+          reporter: (TW.user && TW.user.name) || "",
+        });
+      }
+      fieldStops.push({
+        lat: pos.lat,
+        lng: pos.lng,
+        note: title || "Environmental incident",
+        photo: "",
+        kind: "incident",
+      });
+      closeReport();
+      const result = TW.recordEnvAct("C", { hikeId, note: "incident" });
+      if (result.ok) {
+        showToast(TW.t("env_toast_c") + " · " + TW.t("toast_report"));
+        if (result.leveledUp) setTimeout(() => showToast(TW.t("env_toast_level").replace("{n}", String(result.leveledUp))), 900);
+        refreshEnvPill();
+      } else showToast(TW.t("toast_report"));
+    });
+    document.getElementById("appAddPhotos").addEventListener("click", () => showToast("📷"));
+
+    const params = new URLSearchParams(location.search);
+    const trailId = params.get("trail");
+    const cmsJobId = params.get("cmsJob");
+    const trail = trailId && TW.trails ? TW.trails.find((x) => x.id === trailId) : null;
+    const recMatch = trailId && TW.records ? TW.records.find((r) => r.id === trailId && r.path && r.path.length > 1) : null;
+    let followPath = recMatch ? recMatch.path : null;
+    if (!followPath && trail && trail.lat != null && trail.lng != null) {
+      followPath = demoPathFrom(trail.lat, trail.lng);
+    }
+    if (cmsJobId && typeof CMS !== "undefined" && CMS.getFieldRouteJob) {
+      const job = CMS.getFieldRouteJob(cmsJobId);
+      if (job) {
+        if (job.title) document.getElementById("hikeTitle").value = job.title;
+        const jobPath = job.plannedPath || job.cleanedPath || job.trackedPath;
+        if (jobPath && jobPath.length > 1) followPath = jobPath;
+      }
+    }
+    const followParam = params.get("follow");
+    const draftId = params.get("draft");
+    const groupId = params.get("group");
+    const followKindParam = followParam === "group" || followParam === "route" || followParam === "plan"
+      ? followParam
+      : cmsJobId
+        ? "plan"
+        : "";
+    if (trail) document.getElementById("hikeTitle").value = TW.tt(trail, "title");
+    if (draftId && params.get("mode") === "plan" && !followKindParam) {
+      setMapMode("plan", { force: true });
+      loadPlanDraft(draftId);
+    } else if (params.get("mode") === "plan" && !followKindParam) {
+      setMapMode("plan", { force: true });
+    }
+    if (followKindParam === "route" && trailId) {
+      if (recMatch) {
+        document.getElementById("trackBack").href = "record-detail.html?id=" + encodeURIComponent(trailId);
+      } else {
+        document.getElementById("trackBack").href = "route-detail.html?id=" + encodeURIComponent(trailId);
+      }
+    }
+    if ((followKindParam === "plan" && draftId) || cmsJobId) {
+      if (draftId) {
+        const planDraft = TW.getRouteDraft(draftId);
+        if (planDraft && planDraft.path && planDraft.path.length > 1) followPath = planDraft.path;
+        document.getElementById("trackBack").href = "plan-detail.html?id=" + encodeURIComponent(draftId);
+      }
+      if (cmsJobId) {
+        document.getElementById("trackBack").href = "../cms/official-routes.html";
+      }
+    }
+    if (followKindParam === "group" && groupId) {
+      function findFollowGroup(hid) {
+        if (!hid) return null;
+        const custom = TW.getGroupHike(hid);
+        if (custom) return custom;
+        const preview = TW.findPreviewGroupHike(hid);
+        if (preview) return preview;
+        if (/^\d+$/.test(String(hid))) {
+          return TW.findPreviewGroupHike("preview_" + hid) || TW.findPreviewGroupHike("meetup_" + hid);
+        }
+        return null;
+      }
+      const groupHike = findFollowGroup(groupId);
+      if (groupHike) {
+        if (groupHike.path && groupHike.path.length > 1) {
+          followPath = groupHike.path;
+        } else if (groupHike.trailId && TW.trails) {
+          const groupTrail = TW.trails.find((x) => x.id === groupHike.trailId);
+          if (groupTrail && groupTrail.path && groupTrail.path.length > 1) followPath = groupTrail.path;
+          else if (groupTrail && groupTrail.lat != null) followPath = demoPathFrom(groupTrail.lat, groupTrail.lng);
+        } else if (groupHike.pathCenter) {
+          followPath = demoPathFrom(groupHike.pathCenter[0], groupHike.pathCenter[1]);
+        }
+        document.getElementById("trackBack").href = "group-detail.html?id=" + encodeURIComponent(groupId);
+      }
+    }
+    if (followKindParam) {
+      let title = trail ? TW.tt(trail, "title") : "";
+      if (recMatch) title = TW.tt(recMatch, "title") || recMatch.title || title;
+      if (followKindParam === "plan" && draftId) {
+        const planDraft = TW.getRouteDraft(draftId);
+        if (planDraft) title = TW.tt(planDraft, "name") || planDraft.name || title;
+      }
+      if (followKindParam === "group" && groupId) {
+        const gh =
+          TW.getGroupHike(groupId) ||
+          TW.findPreviewGroupHike(groupId) ||
+          (/^\d+$/.test(String(groupId))
+            ? TW.findPreviewGroupHike("preview_" + groupId) || TW.findPreviewGroupHike("meetup_" + groupId)
+            : null);
+        if (gh) title = TW.tt(gh, "title") || gh.title || title;
+      }
+      enableFollow(followKindParam, { path: followPath, title: title });
+    }
+  </script>
+</body>
+</html>
