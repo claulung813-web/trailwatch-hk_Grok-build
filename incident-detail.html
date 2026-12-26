@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="css/styles.css?v=20260828d" />
-  <link rel="stylesheet" href="css/v3.css?v=20261226p" />
+  <link rel="stylesheet" href="css/v3.css?v=20261226r" />
 </head>
 <body>
   <div id="app-header"></div>
@@ -46,11 +46,11 @@
   </main>
   <div id="app-footer"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/i18n.js?v=20261226e"></script>
+  <script src="js/i18n.js?v=20261226r"></script>
   <script src="js/data.js?v=20261226e"></script>
   <script src="js/live-routes.js?v=20260828d"></script>
   <script src="js/cms-store.js?v=20261226e"></script>
-  <script src="js/app.js?v=20261226i"></script>
+  <script src="js/app.js?v=20261226r"></script>
   <script>
     document.documentElement.lang = TW.getLang() === "zh" ? "zh-Hant" : "en";
     initShell("explore");
@@ -72,15 +72,27 @@
       document.getElementById("incReporter").textContent = reporter || "TrailWatch";
       document.getElementById("incDate").textContent = r.date || "";
 
-      const catId = TW.normalizeReportCategory ? TW.normalizeReportCategory(r.category) : r.category;
-      let catLabel = TW.t("cat_" + catId);
-      if (catLabel === "cat_" + catId) {
+      const catId = TW.incidentCatId
+        ? TW.incidentCatId(r)
+        : TW.normalizeReportCategory
+          ? TW.normalizeReportCategory(r.category)
+          : r.category;
+      let catLabel = TW.incidentCatLabel ? TW.incidentCatLabel(r) : TW.t("cat_" + catId);
+      if (!TW.incidentCatLabel && catLabel === "cat_" + catId) {
         catLabel =
           TW.getLang() === "zh"
             ? r.categoryLabelZh || r.categoryLabel || r.category || ""
             : r.categoryLabel || r.categoryLabelZh || r.category || "";
       }
-      document.getElementById("incCategory").textContent = catLabel || "";
+      const catEl = document.getElementById("incCategory");
+      if (TW.incidentBadgeHtml) {
+        catEl.className = "incident-detail-cat incident-cat incident-cat--" + catId;
+        catEl.innerHTML =
+          TW.incidentBadgeHtml(catId) +
+          "<span>" + TW.escapeHtml(catLabel || "") + "</span>";
+      } else {
+        catEl.textContent = catLabel || "";
+      }
 
       const desc = TW.tt(r, "desc");
       document.getElementById("incDesc").textContent = desc || TW.t("incident_no_desc");
@@ -102,7 +114,8 @@
       if (r.lat != null && r.lng != null) {
         const map = L.map("incMap").setView([r.lat, r.lng], 15);
         TW.addMapTiles(map);
-        L.marker([r.lat, r.lng]).addTo(map);
+        const markerOpts = TW.incidentLeafletIcon ? { icon: TW.incidentLeafletIcon(r) } : {};
+        L.marker([r.lat, r.lng], markerOpts).addTo(map);
         if (TW.prepareLeafletMap) TW.prepareLeafletMap(map);
         setTimeout(() => map.invalidateSize(), 100);
       } else {

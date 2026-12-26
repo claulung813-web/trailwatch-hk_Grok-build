@@ -3206,11 +3206,30 @@ function statusClass(s) {
   return { closed: "status-closed", updated: "status-updated", received: "status-received", new: "status-received" }[s] || "status-received";
 }
 
-function renderReportItem(r, detailHref) {
-  const note = TW.getLang() === "zh" ? r.staffNoteZh || r.staffNote : r.staffNote;
-  const reporter =
-    TW.getLang() === "zh" ? r.reporterZh || r.reporter : r.reporter || r.reporterZh;
-  const catId = TW.normalizeReportCategory ? TW.normalizeReportCategory(r.category) : r.category;
+const INCIDENT_CATS = [
+  "waste",
+  "tree",
+  "carcass",
+  "vandalism",
+  "suspicious",
+  "river",
+  "concrete",
+  "marine",
+  "danger",
+  "others",
+];
+
+function incidentCatId(reportOrCat) {
+  const raw =
+    reportOrCat && typeof reportOrCat === "object"
+      ? reportOrCat.category
+      : reportOrCat;
+  const cat = TW.normalizeReportCategory ? TW.normalizeReportCategory(raw) : raw;
+  return INCIDENT_CATS.indexOf(cat) >= 0 ? cat : "others";
+}
+
+function incidentCatLabel(r) {
+  const catId = incidentCatId(r);
   const catKey = "cat_" + catId;
   let catLabel = TW.t(catKey);
   if (catLabel === catKey) {
@@ -3219,6 +3238,55 @@ function renderReportItem(r, detailHref) {
         ? r.categoryLabelZh || r.categoryLabel || r.category || ""
         : r.categoryLabel || r.categoryLabelZh || r.category || "";
   }
+  return catLabel;
+}
+
+function incidentIconSvg(cat, size) {
+  const id = incidentCatId(cat);
+  const s = size || 20;
+  const icons = {
+    waste: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><rect x="7.1" y="3.1" width="9.8" height="2.15" rx="0.45" fill="#F5A623"/><rect x="10.55" y="1.7" width="2.9" height="1.55" rx="0.4" fill="#F5A623"/><path fill="#F5A623" d="M6.35 6.15h11.3l-.72 14.05c-.06 1.05-.93 1.85-1.98 1.85H9.05c-1.05 0-1.92-.8-1.98-1.85L6.35 6.15z"/></svg>`,
+    tree: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path fill="#1F8A4C" d="M12 1.55 8.05 7.15h1.85L6.55 12.05h1.95L5.7 16.7h4.55V22h3.5v-5.3h4.55l-2.8-4.65h1.95L14.1 7.15h1.85L12 1.55z"/></svg>`,
+    carcass: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><g fill="#E53935" transform="rotate(-40 12 12)"><circle cx="7.15" cy="9.15" r="2.35"/><circle cx="7.15" cy="14.85" r="2.35"/><circle cx="16.85" cy="9.15" r="2.35"/><circle cx="16.85" cy="14.85" r="2.35"/><rect x="6.4" y="10.15" width="11.2" height="3.7" rx="1.4"/></g></svg>`,
+    vandalism: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><rect x="8.15" y="8.55" width="7.7" height="12.15" rx="1.15" fill="#7E57C2"/><rect x="9.55" y="6.55" width="4.9" height="2.15" rx="0.4" fill="#7E57C2"/><rect x="10.55" y="3.15" width="2.9" height="3.55" rx="0.45" fill="#7E57C2"/><path fill="#7E57C2" d="M14.35 4.05h4.55v1.7h-2.85v1.55h-1.7V4.05z"/></svg>`,
+    suspicious: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><circle cx="10.15" cy="10.15" r="6.35" fill="#F5A623"/><path fill="#F5A623" d="M14.55 14.55 20.55 20.55a1.2 1.2 0 0 1-1.7 1.7l-6-6 1.7-1.7z"/><path fill="#fff" d="M10.15 6.85c1.28 0 2.2.82 2.2 2.02 0 .82-.42 1.35-1.18 1.8-.52.3-.72.55-.72 1v.28H9.12v-.42c0-.95.42-1.48 1.18-1.92.55-.32.75-.55.75-.98 0-.45-.35-.75-.88-.75-.55 0-.92.35-1 .88H7.85c.12-1.18 1.02-1.91 2.3-1.91zm-1.02 6.35h2.05v1.7H9.13v-1.7z"/></svg>`,
+    river: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path fill="none" stroke="#43A047" stroke-width="2.05" stroke-linecap="round" d="M3.2 7.55c1.55 0 1.55 1.85 3.1 1.85s1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85"/><path fill="none" stroke="#43A047" stroke-width="2.05" stroke-linecap="round" d="M3.2 12c1.55 0 1.55 1.85 3.1 1.85s1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85"/><path fill="none" stroke="#43A047" stroke-width="2.05" stroke-linecap="round" d="M3.2 16.45c1.55 0 1.55 1.85 3.1 1.85s1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85 1.55 1.85 3.1 1.85 1.55-1.85 3.1-1.85"/></svg>`,
+    concrete: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><rect x="8.15" y="5.15" width="7.7" height="4.55" rx="0.45" fill="#607D8B"/><rect x="3.35" y="10.55" width="8.15" height="4.55" rx="0.45" fill="#607D8B"/><rect x="12.5" y="10.55" width="8.15" height="4.55" rx="0.45" fill="#607D8B"/></svg>`,
+    marine: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path fill="#1E88E5" d="M2.85 12.05c2.55-4.15 6.35-6.2 10.45-6.2 2.25 0 4.25.78 5.85 2.15L21.7 5.7v12.7l-2.55-2.3c-1.6 1.37-3.6 2.15-5.85 2.15-4.1 0-7.9-2.05-10.45-6.2z"/><path fill="none" stroke="#fff" stroke-width="1.65" stroke-linecap="round" d="m10.15 10.15 3.55 3.55m0-3.55-3.55 3.55"/></svg>`,
+    danger: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path fill="#E53935" d="M12 2.35 22.45 20.7H1.55L12 2.35z"/><path fill="#fff" d="M11.15 8.85h1.7v6.15h-1.7V8.85zm0 7.35h1.7V18h-1.7v-1.8z"/></svg>`,
+    others: `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><circle cx="12" cy="12" r="9.15" fill="#F5A623"/><path fill="#fff" d="M11.15 6.55h1.7v7.15h-1.7V6.55zm0 8.55h1.7V17.1h-1.7v-2z"/></svg>`,
+  };
+  return icons[id] || icons.others;
+}
+
+function incidentBadgeHtml(cat, extraClass) {
+  const id = incidentCatId(cat);
+  return `<span class="incident-icon-badge incident-icon-badge--${id}${extraClass ? " " + extraClass : ""}" aria-hidden="true">${incidentIconSvg(id, 20)}</span>`;
+}
+
+function incidentLeafletIcon(reportOrCat) {
+  const id = incidentCatId(reportOrCat);
+  return L.divIcon({
+    className: "incident-map-pin",
+    html: incidentBadgeHtml(id, "incident-icon-badge--map"),
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -16],
+  });
+}
+
+TW.incidentCatId = incidentCatId;
+TW.incidentCatLabel = incidentCatLabel;
+TW.incidentIconSvg = incidentIconSvg;
+TW.incidentBadgeHtml = incidentBadgeHtml;
+TW.incidentLeafletIcon = incidentLeafletIcon;
+
+function renderReportItem(r, detailHref) {
+  const note = TW.getLang() === "zh" ? r.staffNoteZh || r.staffNote : r.staffNote;
+  const reporter =
+    TW.getLang() === "zh" ? r.reporterZh || r.reporter : r.reporter || r.reporterZh;
+  const catId = incidentCatId(r);
+  const catLabel = incidentCatLabel(r);
   const href =
     detailHref ||
     "incident-detail.html?id=" + encodeURIComponent(r.id || r.sourceId || "");
@@ -3227,21 +3295,21 @@ function renderReportItem(r, detailHref) {
   <a class="report-item media-card" href="${href}">
     <div class="report-thumb-wrap">
       <img class="report-thumb" src="${r.image || ""}" alt="${TW.escapeHtml(TW.tt(r, "title"))}" loading="lazy" />
-      <span class="status-badge ${statusClass(r.status)}">${statusLabel(r.status)}</span>
+      ${incidentBadgeHtml(catId)}
     </div>
-    <div>
+    <div class="report-body">
+      ${catLabel ? `<p class="incident-cat incident-cat--${catId}">${TW.escapeHtml(catLabel)}</p>` : ""}
       <h4>${TW.escapeHtml(TW.tt(r, "title"))}</h4>
+      <div class="meta">
+        ${r.date ? `<span>${TW.escapeHtml(r.date)}</span>` : ""}
+        ${reporter ? `<span>${TW.escapeHtml(reporter)}</span>` : ""}
+      </div>
       ${desc ? `<p class="desc">${TW.escapeHtml(desc)}</p>` : ""}
       ${
         note
           ? `<p class="desc" style="color:var(--green-800);font-weight:500">${TW.t("staff_update")}: ${TW.escapeHtml(note)}</p>`
           : ""
       }
-      <div class="meta">
-        <span>📅 ${TW.escapeHtml(r.date || "")}</span>
-        ${catLabel ? `<span>${TW.escapeHtml(catLabel)}</span>` : ""}
-        ${reporter ? `<span>👤 ${TW.escapeHtml(reporter)}</span>` : ""}
-      </div>
     </div>
   </a>`;
 }

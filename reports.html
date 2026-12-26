@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="css/styles.css?v=20260828d" />
-  <link rel="stylesheet" href="css/v3.css?v=20261226p" />
+  <link rel="stylesheet" href="css/v3.css?v=20261226r" />
 </head>
 <body>
   <div id="app-header"></div>
@@ -72,11 +72,11 @@
   <div id="app-footer"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/i18n.js?v=20261226e"></script>
+  <script src="js/i18n.js?v=20261226r"></script>
   <script src="js/data.js?v=20261226e"></script>
   <script src="js/live-routes.js?v=20260828d"></script>
   <script src="js/cms-store.js?v=20261226e"></script>
-  <script src="js/app.js?v=20261226i"></script>
+  <script src="js/app.js?v=20261226r"></script>
   <script>
     document.documentElement.lang = TW.getLang() === "zh" ? "zh-Hant" : "en";
     initShell("reports");
@@ -132,7 +132,8 @@
             c.id === "all"
               ? TW.getCommunityReports({ dateRange: dateRange, status: status }).length
               : TW.getCommunityReports({ dateRange: dateRange, category: c.id, status: status }).length;
-          return `<button type="button" class="chip${category === c.id ? " active" : ""}" data-cat="${c.id}">${TW.t(c.labelKey)} (${n})</button>`;
+          const icon = c.id !== "all" && TW.incidentIconSvg ? TW.incidentIconSvg(c.id, 16) : "";
+          return `<button type="button" class="chip${category === c.id ? " active" : ""}" data-cat="${c.id}">${icon}${TW.t(c.labelKey)} (${n})</button>`;
         })
         .join("");
     }
@@ -165,12 +166,14 @@
       const bounds = [];
       list.forEach((r) => {
         if (r.lat == null || r.lng == null) return;
-        const icon = L.divIcon({
-          className: "",
-          html: `<div style="background:#d64545;color:white;padding:4px 8px;border-radius:8px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25)">⚠</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        });
+        const icon = TW.incidentLeafletIcon
+          ? TW.incidentLeafletIcon(r)
+          : L.divIcon({
+              className: "",
+              html: `<div style="background:#d64545;color:white;padding:4px 8px;border-radius:8px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25)">⚠</div>`,
+              iconSize: [28, 28],
+              iconAnchor: [14, 14],
+            });
         const reporter = TW.getLang() === "zh" ? r.reporterZh || r.reporter : r.reporter;
         const href = "incident-detail.html?id=" + encodeURIComponent(r.id || r.sourceId || "");
         const popup =
