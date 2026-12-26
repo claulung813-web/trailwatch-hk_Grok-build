@@ -223,6 +223,8 @@ function twAppLogoHtml(opts) {
  * side buttons, Dynamic Island, status strip with brand mark.
  */
 function twMountPhoneShell() {
+  const platform = TW.detectAppPlatform ? TW.detectAppPlatform() : "ios";
+  document.body.classList.add("tw-app-v3", "tw-app-" + platform);
   document.querySelectorAll(".phone-frame").forEach((frame) => {
     if (frame.dataset.shellReady === "1") return;
     frame.dataset.shellReady = "1";
@@ -268,14 +270,14 @@ function twMountPhoneShell() {
   });
 }
 
-/** App bottom nav: Community · Explore · Plan & Track · Profile */
+/** App bottom nav: Explore · Map · Community · You */
 function twAppBottomNav(active) {
   const t = (typeof TW !== "undefined" && TW.t) ? TW.t : (k) => k;
   const items = [
+    { id: "explore", href: "explore.html", label: t("app_explore"), icon: "explore", cls: "nav-explore" },
+    { id: "track", href: "index.html", label: t("app_map"), icon: "hikes" },
     { id: "home", href: "home.html", label: t("app_community"), icon: "friends" },
-    { id: "explore", href: "explore.html", label: t("nav_explore"), icon: "explore", cls: "nav-explore" },
-    { id: "track", href: "index.html", label: t("app_plan_track"), icon: "track" },
-    { id: "profile", href: "profile.html", label: t("app_profile"), icon: "dashboard", cls: "nav-profile" },
+    { id: "profile", href: "profile.html", label: t("app_you"), icon: "dashboard", cls: "nav-profile" },
   ];
   return `<nav class="app-bottom-nav" aria-label="App">${items.map((it) => {
     const classes = [it.cls, it.id === active ? "active" : ""].filter(Boolean).join(" ");
@@ -298,8 +300,28 @@ function twAppCommunityTabs(active) {
   </div>`;
 }
 
+function twMountAppPlatformSwitch() {
+  const top = document.querySelector(".app-page-top");
+  if (!top || top.querySelector(".app-platform-switch")) return;
+  const platform = TW.detectAppPlatform ? TW.detectAppPlatform() : "ios";
+  const wrap = document.createElement("div");
+  wrap.className = "app-platform-switch";
+  wrap.innerHTML =
+    `<button type="button" data-platform="ios"${platform === "ios" ? ' class="active"' : ""}>${TW.t("app_platform_ios")}</button>` +
+    `<button type="button" data-platform="android"${platform === "android" ? ' class="active"' : ""}>${TW.t("app_platform_android")}</button>`;
+  wrap.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-platform]");
+    if (!btn) return;
+    const u = new URL(location.href);
+    u.searchParams.set("platform", btn.dataset.platform);
+    location.href = u.pathname + u.search;
+  });
+  top.appendChild(wrap);
+}
+
 function twMountAppNav(active, selector) {
   twMountPhoneShell();
+  twMountAppPlatformSwitch();
   if (typeof TW !== "undefined" && typeof TW.bindPublicFallbacks === "function") {
     TW.bindPublicFallbacks(document);
   }
@@ -324,8 +346,12 @@ function twMountAppNav(active, selector) {
       );
     }
   }
-  const el = document.querySelector(selector || "[data-app-nav]");
-  if (el) el.outerHTML = twAppBottomNav(active);
+  const nodes = selector
+    ? document.querySelectorAll(selector)
+    : document.querySelectorAll("[data-app-nav]");
+  nodes.forEach((el) => {
+    el.outerHTML = twAppBottomNav(active);
+  });
   if (typeof TW !== "undefined" && typeof TW.mountHealthStepsPrompt === "function" && TW.isAppShell && TW.isAppShell()) {
     clearTimeout(window._twHealthStepsPrompt);
     window._twHealthStepsPrompt = setTimeout(() => TW.mountHealthStepsPrompt(), 450);
@@ -3315,6 +3341,10 @@ function renderReportItem(r, detailHref) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (TW.isAppShell && TW.isAppShell() && document.querySelector(".phone-frame")) {
+    twMountPhoneShell();
+    twMountAppPlatformSwitch();
+  }
   document.body.addEventListener("click", (e) => {
     const a = e.target.closest("[data-toast]");
     if (a) {

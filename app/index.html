@@ -6,9 +6,10 @@
   <title>TrailWatch App — Map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/app-v3.css?v=20261227c" />
   <link rel="icon" href="../assets/brand/icon.svg" type="image/svg+xml" />
   <style>
     body { margin: 0; }
@@ -775,13 +776,13 @@
   <div class="toast" id="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="../js/i18n.js"></script>
+  <script src="../js/i18n.js?v=20261227a"></script>
   <script src="../js/data.js"></script>
   <script src="../js/live-routes.js"></script>
   <script src="../js/env-badge.js"></script>
   <script src="../js/hikes.js"></script>
   <script src="../js/cms-store.js"></script>
-  <script src="../js/app.js"></script>
+  <script src="../js/app.js?v=20261227a"></script>
   <script>
     document.documentElement.lang = TW.getLang() === "zh" ? "zh-Hant" : "en";
     const lang = TW.getLang();
@@ -975,7 +976,7 @@
       updateMapChrome();
       document.getElementById("modeTrack").textContent = t("app_mode_track");
       document.getElementById("modePlan").textContent = t("app_mode_plan");
-      document.getElementById("lblStart").textContent = t("app_start");
+      document.getElementById("lblStart").textContent = t("app_begin_tracking");
       document.getElementById("btnMapReport").setAttribute("aria-label", t("app_report"));
       document.getElementById("btnLayers").setAttribute("aria-label", t("app_offline_maps"));
       document.getElementById("lblPause").textContent = t("app_pause");

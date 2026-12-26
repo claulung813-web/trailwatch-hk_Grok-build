@@ -1,0 +1,509 @@
+/* TrailWatch App UI · Style v3 — iPhone and Android */
+
+body.tw-app-v3 {
+  font-family: "Manrope", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #1a241c;
+}
+
+.tw-app-v3 .app-page {
+  background-color: #243028;
+  background-image:
+    linear-gradient(165deg, rgba(36, 48, 40, 0.92) 0%, rgba(28, 40, 34, 0.9) 48%, rgba(20, 28, 24, 0.94) 100%),
+    url("../assets/brand/img-hiking.jpg");
+}
+
+.tw-app-v3 .app-page-top {
+  color: #f4f1e8;
+}
+
+.tw-app-v3 .app-platform-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0.65rem auto 0;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tw-app-v3 .app-platform-switch button {
+  border: 0;
+  background: transparent;
+  color: #f4f1e8;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tw-app-v3 .app-platform-switch button.active {
+  background: #f0b429;
+  color: #1d1d1b;
+}
+
+.tw-app-v3 .phone-frame {
+  width: min(402px, 100%);
+  height: min(874px, calc(100vh - 128px));
+  height: min(874px, calc(100dvh - 128px));
+  background: #111;
+  border-radius: 54px;
+  padding: 11px;
+}
+
+.tw-app-v3.tw-app-android .phone-frame {
+  width: min(412px, 100%);
+  height: min(915px, calc(100vh - 128px));
+  height: min(915px, calc(100dvh - 128px));
+  border-radius: 36px;
+  padding: 10px;
+  background: #1c1c1e;
+}
+
+.tw-app-v3.tw-app-android .phone-frame::after {
+  width: 108px;
+  height: 5px;
+  bottom: 7px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.tw-app-v3.tw-app-android .phone-btn-silent,
+.tw-app-v3.tw-app-android .phone-btn-vol-down {
+  display: none;
+}
+
+.tw-app-v3.tw-app-android .phone-notch,
+.tw-app-v3.tw-app-android .phone-island {
+  width: 14px;
+  height: 14px;
+  top: 20px;
+  border-radius: 50%;
+  background: #0a0a0a;
+}
+
+.tw-app-v3.tw-app-android .phone-notch::before,
+.tw-app-v3.tw-app-android .phone-island::before {
+  display: none;
+}
+
+.tw-app-v3 .phone-screen {
+  background: #f4f1e8;
+  border-radius: 44px;
+}
+
+.tw-app-v3.tw-app-android .phone-screen {
+  border-radius: 28px;
+}
+
+.tw-app-v3 .phone-status {
+  color: #1d1d1b;
+  font-family: inherit;
+}
+
+.tw-app-v3 .phone-body,
+.tw-app-v3 .app-head,
+.tw-app-v3 .tabs,
+.tw-app-v3 .subfilters,
+.tw-app-v3 .app-detail-bar {
+  background: #f4f1e8 !important;
+  border-color: #e4e0d6 !important;
+}
+
+.tw-app-v3 .app-head h1,
+.tw-app-v3 .app-detail-bar h1,
+.tw-app-v3 .feed-card .name,
+.tw-app-v3 .feed-card strong,
+.tw-app-v3 .route-card strong {
+  color: #1d1d1b;
+  font-family: inherit;
+}
+
+.tw-app-v3 .app-bottom-nav {
+  background: #fff;
+  border-top: 0;
+  margin: 0 10px 10px;
+  padding: 0.4rem 0.35rem 0.55rem;
+  border-radius: 28px;
+  box-shadow: 0 8px 24px rgba(29, 29, 27, 0.1);
+}
+
+.tw-app-v3 .app-bottom-nav a {
+  color: #8a877c;
+  font-size: 0.62rem;
+  font-weight: 700;
+  min-height: 3.1rem;
+}
+
+.tw-app-v3 .app-bottom-nav a > span:last-child {
+  min-height: 0;
+}
+
+.tw-app-v3 .app-bottom-nav a.active {
+  color: #1d1d1b;
+}
+
+.tw-app-v3 .app-bottom-nav a.active .nav-ico {
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: #f0b429;
+  color: #1d1d1b;
+}
+
+.tw-app-v3 .app-bottom-nav a.active.nav-explore .nav-ico {
+  background: #f0b429;
+}
+
+.tw-app-v3 .search-mini,
+.tw-app-v3 .app-search-pill {
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(29, 29, 27, 0.08);
+  font-family: inherit;
+}
+
+.tw-app-v3 .tabs button,
+.tw-app-v3 .app-chip-row button,
+.tw-app-v3 .subchips button,
+.tw-app-v3 .app-subtabs a,
+.tw-app-v3 #feedFilters button {
+  background: #fff;
+  color: #1d1d1b;
+  border: 1px solid #e4e0d6;
+  font-family: inherit;
+}
+
+.tw-app-v3 .tabs button.active,
+.tw-app-v3 .app-chip-row button.active,
+.tw-app-v3 .subchips button.active,
+.tw-app-v3 .app-subtabs a.active,
+.tw-app-v3 #feedFilters button.active {
+  background: #1f6a4a;
+  border-color: #1f6a4a;
+  color: #fff;
+}
+
+.tw-app-v3 .feed-card,
+.tw-app-v3 .route-card,
+.tw-app-v3 .record-row,
+.tw-app-v3 .inc-form,
+.tw-app-v3 .profile-badge-strip,
+.tw-app-v3 .profile-preview-tile {
+  background: #fff;
+  border-color: #e4e0d6;
+  border-radius: 18px;
+}
+
+.tw-app-v3 .btn-primary,
+.tw-app-v3 .figma-start-pill {
+  background: #f0b429 !important;
+  color: #1d1d1b !important;
+  border-color: #f0b429 !important;
+}
+
+.tw-app-v3 .figma-start {
+  color: #1d1d1b !important;
+}
+
+.tw-app-v3 .figma-start-pill svg {
+  fill: #1d1d1b;
+}
+
+.tw-app-v3 .figma-start-bar,
+.tw-app-v3 .start-bar,
+.tw-app-v3 .route-actions {
+  background: #f4f1e8 !important;
+}
+
+.tw-app-v3 .phone-topbar {
+  padding-top: 3.5rem;
+}
+
+.tw-app-v3 .mode-toggle button.active {
+  background: #1f6a4a;
+}
+
+/* Explore map home */
+.tw-app-v3 .app-map-home {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: #d7e3c8;
+}
+
+.tw-app-v3 .app-map-home[hidden],
+.tw-app-v3 .app-explore-list[hidden],
+.tw-app-v3 .app-map-cards[hidden],
+.tw-app-v3 .app-inc-sheet[hidden] {
+  display: none !important;
+}
+
+.tw-app-v3 .app-explore-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tw-app-v3 .app-map-back {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: #fff;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.tw-app-v3 #exploreMap {
+  position: absolute;
+  inset: 0;
+}
+
+.tw-app-v3 .app-map-home-ui {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tw-app-v3 .app-map-home-ui > * {
+  pointer-events: auto;
+}
+
+.tw-app-v3 .app-search-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 3.35rem 0.9rem 0.55rem;
+  padding: 0.7rem 0.95rem;
+}
+
+.tw-app-v3 .app-search-pill img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.tw-app-v3 .app-search-pill input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.tw-app-v3 .app-map-chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0 0.9rem 0.55rem;
+}
+
+.tw-app-v3 .app-map-chips button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1d1d1b;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.42rem 0.8rem;
+  box-shadow: 0 4px 12px rgba(29, 29, 27, 0.08);
+  cursor: pointer;
+}
+
+.tw-app-v3 .app-map-chips button.active {
+  background: #1f6a4a;
+  color: #fff;
+}
+
+.tw-app-v3 .app-map-cards {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0 0.85rem 0.7rem;
+  max-height: 52%;
+  overflow-y: auto;
+}
+
+.tw-app-v3 .app-mini-card {
+  display: block;
+  position: relative;
+  min-height: 118px;
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(20, 28, 24, 0.18);
+}
+
+.tw-app-v3 .app-mini-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tw-app-v3 .app-mini-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 18, 14, 0.08), rgba(12, 18, 14, 0.62));
+}
+
+.tw-app-v3 .app-mini-card .copy {
+  position: relative;
+  z-index: 1;
+  padding: 0.8rem 0.85rem;
+}
+
+.tw-app-v3 .app-mini-card strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.tw-app-v3 .app-mini-card p {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.92;
+}
+
+.tw-app-v3 .app-mini-likes {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d1d1b;
+  border-radius: 999px;
+  padding: 0.18rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.tw-app-v3 .app-mini-level {
+  display: inline-block;
+  margin-top: 0.4rem;
+  background: #1f6a4a;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.12rem 0.45rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+.tw-app-v3 .app-inc-sheet {
+  margin-top: auto;
+  background: #f4f1e8;
+  border-radius: 22px 22px 0 0;
+  padding: 0.85rem 0.9rem 0.7rem;
+  max-height: 48%;
+  overflow-y: auto;
+  box-shadow: 0 -8px 24px rgba(29, 29, 27, 0.12);
+}
+
+.tw-app-v3 .app-inc-sheet h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+}
+
+.tw-app-v3 .app-inc-row {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  background: #fff;
+  border-radius: 14px;
+  padding: 0.55rem;
+  margin-bottom: 0.45rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.tw-app-v3 .app-inc-row img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.tw-app-v3 .app-inc-row strong {
+  display: block;
+  font-size: 0.82rem;
+}
+
+.tw-app-v3 .app-inc-row span {
+  font-size: 0.7rem;
+  color: #6b6a64;
+}
+
+.tw-app-v3 .app-map-home .app-bottom-nav {
+  margin-bottom: 8px;
+}
+
+.tw-app-v3 .route-card {
+  display: block;
+  overflow: hidden;
+}
+
+.tw-app-v3 .route-card img {
+  width: 100%;
+  height: 132px;
+}
+
+.tw-app-v3 .route-card .meta {
+  padding: 0.7rem 0.8rem 0.85rem;
+}
+
+.tw-app-v3 .app-start-route {
+  background: #f0b429 !important;
+  color: #1d1d1b !important;
+  border: 0;
+  font-weight: 800;
+}
+
+.tw-app-v3 .bookmark-btn.icon-only {
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.tw-app-v3 .bookmark-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 520px) {
+  .tw-app-v3 .app-page-top {
+    background: rgba(36, 48, 40, 0.94);
+  }
+
+  .tw-app-v3 .phone-frame,
+  .tw-app-v3.tw-app-android .phone-frame {
+    width: 100%;
+    height: calc(100vh - 52px);
+    height: calc(100dvh - 52px);
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .tw-app-v3 .phone-screen,
+  .tw-app-v3.tw-app-android .phone-screen {
+    border-radius: 0;
+  }
+
+  .tw-app-v3 .app-platform-switch {
+    display: none;
+  }
+}
